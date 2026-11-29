@@ -1,5 +1,6 @@
 // Préférences persistées dans localStorage (aucune dépendance, aucun fichier à gérer).
 import { DEFAULT_SHORTCUTS } from './shortcut.js';
+import { widgetModeFor } from './platform.js';
 
 const KEY = 'sports-counter.prefs.v1';
 
@@ -83,6 +84,7 @@ export function loadPrefs() {
     // Avant la 0.5.0, un seul pilote favori (favDriver) : il devient le premier de la liste.
     if (prefs.favDriver && !prefs.favDrivers?.length) prefs.favDrivers = [prefs.favDriver];
     delete prefs.favDriver;
+    prefs.widgetMode = widgetModeFor(prefs.widgetMode);
     return prefs;
   } catch {
     return { ...DEFAULTS };

@@ -17,6 +17,7 @@ import { wallpaperOptions, renderWallpaper, readModel, buildModel, heroesOf } fr
 import { SOUNDS, soundFor, playSound } from './lib/sound.js';
 import { initSheet, openTeamSheet, openPlayerSheet } from './sheet.js';
 import { applyGlass, glassMode } from './lib/glass.js';
+import { isMac, WINDOWS_ONLY_MODES } from './lib/platform.js';
 
 const IS_DEMO = new URLSearchParams(location.search).has('demo');
 const inTauri = () => !!window.__TAURI__;
@@ -761,6 +762,7 @@ function bindOptions() {
   bindSwitch('optClose', 'notifyClose');
   initWallpaper();
   bindSwitch('optGpMode', 'gpMode');
+  if (isMac) adaptToMac();
 
   renderPlayerChips();
   document.getElementById('btnPickPlayers').addEventListener('click', showPlayers);
@@ -900,6 +902,25 @@ function setWall(patch) {
   savePrefs(prefs);
   syncWallRows();
   drawWallPreview();
+}
+
+/**
+ * Mac : sans les fonctions propres à Windows (fond d'écran, widget sur le
+ * bureau, jeux en plein écran) ; le verre Liquid Glass est toujours actif.
+ */
+function adaptToMac() {
+  const row = (id) => document.getElementById(id)?.closest('.pref');
+  for (const id of ['optHideFullscreen', 'optGlass']) { const r = row(id); if (r) r.hidden = true; }
+  const wall = document.getElementById('wallGroup');
+  if (wall) wall.hidden = true;
+  const mode = document.getElementById('optWidgetMode');
+  for (const opt of [...(mode?.options ?? [])]) if (WINDOWS_ONLY_MODES.includes(opt.value)) opt.remove();
+  const modeHelp = row('optWidgetMode')?.querySelector('small');
+  if (modeHelp) modeHelp.textContent = 'Toujours devant tes fenêtres, seulement pendant un match, ou jamais (notifications seulement).';
+  const autostart = row('optAutostart')?.querySelector('b');
+  if (autostart) autostart.textContent = 'Lancer avec le Mac';
+  const auto = document.querySelector('#optWidgetTheme option[value="auto"]');
+  if (auto) auto.textContent = 'Comme le Mac';
 }
 
 /** Lignes « Photo » selon l'arrière-plan, et bouton « Utiliser » selon le mode. */

@@ -5,11 +5,16 @@
 // acrylique gris quand la fenêtre n'a pas le focus, boutons de Windows
 // redessinés) : l'app dessine elle-même le fond d'écran flou, placé selon la
 // position de la fenêtre sur l'écran. Chaque page importe ce module.
+//
+// Sur Mac, c'est macOS qui dessine le verre (Liquid Glass, posé par l'app
+// derrière chaque fenêtre) : toujours actif, sans fond d'écran à lire.
+import { isMac } from './platform.js';
+
 const KEY = 'sports-counter.prefs.v1';
 export const GLASS_MODES = ['blur', 'off'];
 
 /** « blur » (verre, par défaut) ou « off ». Les anciens choix (acrylique, mica) deviennent le verre. */
-export const glassMode = (prefs) => (prefs?.glass === 'off' ? 'off' : 'blur');
+export const glassMode = (prefs) => (isMac ? 'native' : prefs?.glass === 'off' ? 'off' : 'blur');
 
 const root = typeof document !== 'undefined' ? document.documentElement : null;
 const tauri = () => (typeof window !== 'undefined' ? window.__TAURI__ : null);
@@ -111,7 +116,8 @@ export async function applyGlass(mode) {
   wanted = mode;
   timers.forEach(clearInterval);
   timers = [];
-  if (!tauri() || mode === 'off') { root.classList.remove('glass'); return; }
+  if (!tauri() || mode === 'off') { root.classList.remove('glass', 'glass--native'); return; }
+  if (mode === 'native') { root.classList.add('glass', 'glass--native'); return; }
   try {
     await loadWallpaper();
     if (wanted !== mode) return;

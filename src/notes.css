@@ -157,3 +157,6 @@ html.glass body::before {
   background-position: 0 0, var(--glass-pos);
   background-repeat: no-repeat, var(--glass-repeat, no-repeat);
 }
+
+/* Mac : macOS dessine lui-même le verre (Liquid Glass) derrière la fenêtre. */
+html.glass--native body::before { display: none; }

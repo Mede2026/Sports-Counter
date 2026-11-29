@@ -1,6 +1,10 @@
 // Notes de mise à jour : quelques points d'une phrase par version.
 // À compléter à chaque nouvelle version (la plus récente en haut).
 export const CHANGELOG = {
+  '1.6.0': [
+    '🍎 Version Mac : l’app existe maintenant pour Mac (Intel et puce Apple), avec le verre Liquid Glass de macOS 26 sur toutes ses fenêtres (verre flou sur les versions d’avant). Sur Mac, elle vit dans la barre des menus ; le mode fond d’écran et « Cacher en plein écran » restent propres à Windows.',
+    '⚡ Plus léger en arrière-plan : moins de relevés quand le widget est caché, le fond d’écran redessiné moins souvent, et la mémoire écrite sur le disque une seule fois par seconde au plus.',
+  ],
   '1.5.0': [
     '🏈 LCF réparée : ESPN ne suit plus la LCF (son tableau était figé sur la Coupe Grey 2022). L’app lit maintenant le tableau des scores officiel de la ligue : tous les matchs de 2026, les séries (finales de division, 113e Coupe Grey), le pointage en direct avec le quart et le temps, et le classement par division. Tes équipes cochées restent cochées.',
   ],

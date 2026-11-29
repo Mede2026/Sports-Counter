@@ -1,7 +1,7 @@
-# Compile l'app sur une machine Windows fournie par GitHub.
+# Compile l'app sur des machines Windows et Mac fournies par GitHub.
 # Objectif : ne rien avoir à installer sur son propre PC pour obtenir
 # l'installateur — il se télécharge à la fin de chaque exécution.
-name: Compiler pour Windows
+name: Compiler pour Windows et Mac
 
 on:
   push:
@@ -121,6 +121,47 @@ jobs:
             src-tauri/target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/msi/*.msi
 
+  # Version Mac : une seule app pour les Mac Intel et Apple (puce M).
+  mac:
+    name: App Mac
+    if: ${{ !startsWith(github.ref, 'refs/tags/') && !inputs.publier }}
+    runs-on: macos-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Installer Rust (Intel et Apple)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Réutiliser le cache de compilation
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Installer les dépendances Node
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-audit --no-fund
+
+      - name: Compiler l'application
+        run: npm run build -- --target universal-apple-darwin --bundles app,dmg
+
+      - name: Publier l'app à télécharger
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sports-Counter-Mac
+          if-no-files-found: error
+          retention-days: 30
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+
   # Publication d'une version : sur une étiquette v1.2.3, GitHub compile,
   # signe l'installateur avec la clé privée (secret TAURI_SIGNING_PRIVATE_KEY)
   # et publie une Release contenant latest.json. C'est ce fichier que l'app
@@ -194,3 +235,53 @@ jobs:
           includeUpdaterJson: true
           # Signature et fichiers de mise à jour : seulement pour une version publiée.
           args: --config src-tauri/tauri.release.conf.json
+
+  # Version Mac de la même Release, une fois celle de Windows publiée (deux
+  # publications en même temps se disputeraient la Release et latest.json).
+  release-mac:
+    name: Publier la version Mac
+    needs: release
+    runs-on: macos-latest
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Déterminer l'étiquette de la version
+        id: version
+        run: echo "tag=v$(node -p "require('./src-tauri/tauri.conf.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Installer Rust (Intel et Apple)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Réutiliser le cache de compilation
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Installer les dépendances Node
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-audit --no-fund
+
+      - name: Compiler, signer et publier
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          tagName: ${{ steps.version.outputs.tag }}
+          releaseName: Sports Counter ${{ steps.version.outputs.tag }}
+          releaseBody: Installer la version depuis les fichiers ci-dessous. Les versions déjà installées se mettent à jour toutes seules.
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          args: --target universal-apple-darwin --bundles app,dmg --config src-tauri/tauri.release.conf.json

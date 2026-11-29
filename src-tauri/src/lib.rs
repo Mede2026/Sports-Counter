@@ -443,6 +443,32 @@ async fn translate_text(texts: Vec<String>) -> Result<Vec<String>, String> {
     Ok(out)
 }
 
+/// Mac : verre Liquid Glass de macOS 26 derrière la page (la fenêtre est
+/// transparente), sinon le verre flou des versions d'avant. AppKit n'accepte
+/// ces changements que sur le fil principal.
+#[cfg(target_os = "macos")]
+fn mac_glass(win: &tauri::WebviewWindow, radius: f64) {
+    let w = win.clone();
+    let _ = win.run_on_main_thread(move || {
+        use window_vibrancy::{
+            apply_liquid_glass, apply_vibrancy, LiquidGlassOptions, NSGlassEffectViewStyle,
+            NSVisualEffectMaterial, NSVisualEffectState,
+        };
+        let glass = LiquidGlassOptions::new(NSGlassEffectViewStyle::Regular).radius(radius);
+        if apply_liquid_glass(&w, glass).is_err() {
+            let _ = apply_vibrancy(
+                &w,
+                NSVisualEffectMaterial::HudWindow,
+                Some(NSVisualEffectState::Active),
+                Some(radius),
+            );
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn mac_glass(_win: &tauri::WebviewWindow, _radius: f64) {}
+
 /// Fenêtre secondaire (réglages, match, notes) : sans cadre système,
 /// redimensionnable, centrée. Si elle existe déjà, on la ramène devant.
 /// `init` : script lancé avant la page, pour lui passer des paramètres.
@@ -467,7 +493,7 @@ fn open_window(
         .inner_size(size.0, size.1)
         .min_inner_size(min.0, min.1)
         .decorations(false)
-        // Transparente : l'effet de verre (acrylique, mica) se voit derrière la page.
+        // Transparente : l'effet de verre se voit derrière la page.
         .transparent(true)
         .additional_browser_args(BROWSER_ARGS)
         .resizable(true)
@@ -476,6 +502,7 @@ fn open_window(
         builder = builder.initialization_script(script);
     }
     let win = builder.build().map_err(|e| e.to_string())?;
+    mac_glass(&win, 12.0);
     let _ = win.set_focus();
     Ok(false)
 }
@@ -1741,6 +1768,7 @@ fn save_wallpaper_photo(app: AppHandle, request: tauri::ipc::Request<'_>) -> Res
 
 /// Zone cliquable du fond d'écran : un match dessiné dans l'image.
 #[derive(serde::Deserialize, Clone)]
+#[cfg_attr(not(windows), allow(dead_code))] // fond d'écran : Windows seulement
 struct WallSpot {
     x: f64,
     y: f64,
@@ -1751,6 +1779,7 @@ struct WallSpot {
 }
 
 /// Zones cliquables, avec la taille de l'image où elles ont été mesurées.
+#[cfg_attr(not(windows), allow(dead_code))]
 struct WallSpots {
     width: f64,
     height: f64,
@@ -1784,6 +1813,7 @@ fn set_wallpaper_spots(app: AppHandle, width: f64, height: f64, spots: Vec<WallS
 }
 
 /// Match sous ce point de l'image, s'il y en a un.
+#[cfg_attr(not(windows), allow(dead_code))]
 fn spot_at(x: f64, y: f64) -> Option<(String, String)> {
     let wall = WALL_SPOTS.lock().unwrap();
     wall.spots
@@ -2315,6 +2345,11 @@ pub fn run() {
                 .map(|dir| dir.join(".layout-anchored-v2"));
             let needs_anchor = layout_marker.as_ref().map(|f| !f.exists()).unwrap_or(true);
 
+            // Mac : comme un widget, pas d'icône dans le Dock (l'app vit dans
+            // la barre des menus, comme la zone de notification de Windows).
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
             build_tray(&handle)?;
             let has_anchor = load_anchor(&handle);
             watch_fullscreen(handle.clone());
@@ -2346,7 +2381,11 @@ pub fn run() {
                 }
             }
 
+            if let Some(win) = app.get_webview_window(TOAST) {
+                mac_glass(&win, 16.0);
+            }
             if let Some(win) = app.get_webview_window(WIDGET) {
+                mac_glass(&win, 18.0);
                 // Garantit le comportement « toujours au-dessus », même si la
                 // configuration est modifiée plus tard.
                 let _ = win.set_always_on_top(true);
