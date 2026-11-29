@@ -5,7 +5,6 @@ import { diskCache } from '../cache.js';
 import { autoFr } from '../translate.js';
 import { boardQuery, driverPhoto, getJson } from './core.js';
 import { fillLogos } from './logos.js';
-import { cflStandings } from '../cfl.js';
 import { normalizeCompetitor, sameDriver } from './scoreboard.js';
 
 export const GROUP_FR = [
@@ -59,7 +58,7 @@ export async function fetchStandingsTable(leagueId) {
   if (!league || league.kind !== 'team') return [];
   // LCF : calculé à partir des résultats de la saison (cfl.js).
   if (league.source === 'cfl') {
-    const groups = await cflStandings();
+    const groups = await (await import('../cfl.js')).cflStandings(); // chargé à la demande
     for (const g of groups) await fillLogos(leagueId, g.rows);
     return groups;
   }

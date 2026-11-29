@@ -44,6 +44,8 @@ export function untilCoarse(date, now = new Date()) {
 /** Un match ou un évènement, réduit à ce que l'image affiche. */
 export function rowOf(g, now = new Date()) {
   const base = { id: g.id, leagueId: g.leagueId, league: leagueShort(g.leagueId), leagueLogo: leagueLogo(g.leagueId), state: g.state };
+  // Horloge d'un match en cours, pour ne pas redessiner l'image à chaque seconde de jeu.
+  if (g.state === 'in' && g.clock) base.clock = String(g.clock);
   if (g.kind === 'match' && g.home && g.away) {
     const side = (t) => ({ id: String(t.id ?? ''), abbr: t.abbr ?? '', name: t.name ?? '', logo: t.logo ?? '', score: t.score ?? '', winner: !!t.winner, record: t.record ?? '' });
     return {
@@ -212,10 +214,13 @@ export function imageUrls(model) {
 }
 
 /** Signature du contenu : on ne redessine le fond d'écran que s'il change. */
-export function modelKey(model) {
+export function modelKey(model, { clock = true } = {}) {
+  // Sans l'horloge (`clock: false`) : seuls le pointage, la période et les
+  // matchs comptent, pas le temps qui s'écoule.
+  const when = (r) => (clock || !r.clock ? r.when : r.when.replace(r.clock, ''));
   const strip = (r) => r && (r.kind === 'match'
-    ? `${r.id}|${r.away.score}-${r.home.score}|${r.when}`
-    : `${r.id}|${r.when}`);
+    ? `${r.id}|${r.away.score}-${r.home.score}|${when(r)}`
+    : `${r.id}|${when(r)}`);
   return JSON.stringify([
     model.now.toDateString(), heroesOf(model).map(strip), model.today.map(strip), model.upcoming.map(strip),
     model.results.map(strip), model.standings.map((s) => s.name + s.line),

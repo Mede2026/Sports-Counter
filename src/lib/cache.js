@@ -11,8 +11,17 @@ const revive = (key, value) => (DATE_KEYS.has(key) && typeof value === 'string' 
 
 /**
  * Cache nommé : get(clé) rend la valeur si elle a moins de `ttl` ms, sinon
- * undefined ; set(clé, valeur) l'écrit aussitôt sur le disque.
+ * undefined ; set(clé, valeur) la garde, et l'écrit sur le disque au plus
+ * une seconde après (plusieurs set() de suite : une seule écriture).
  */
+// Écritures en attente, faites tout de suite si la fenêtre se ferme.
+const PENDING = new Set();
+const SAVE_DELAY_MS = 1000;
+if (typeof window !== 'undefined' && window.addEventListener) {
+  const flush = () => { for (const save of [...PENDING]) save(); };
+  window.addEventListener('pagehide', flush);
+  window.addEventListener('beforeunload', flush);
+}
 // Caches de cette version : les autres (anciennes versions) sont effacés.
 const KNOWN = new Set();
 
@@ -32,7 +41,11 @@ export function diskCache(name, ttl) {
     return map;
   }
 
+  let timer = null;
   function save() {
+    clearTimeout(timer);
+    timer = null;
+    PENDING.delete(save);
     try {
       localStorage.setItem(storageKey, JSON.stringify([...map]));
     } catch {
@@ -55,7 +68,13 @@ export function diskCache(name, ttl) {
     },
     set(key, value) {
       load().set(key, { at: Date.now(), value });
-      save();
+      // Tout le cache est réécrit à chaque fois : on regroupe les écritures
+      // rapprochées (pendant un match, plusieurs par relevé).
+      if (!timer) {
+        PENDING.add(save);
+        timer = setTimeout(save, SAVE_DELAY_MS);
+        timer.unref?.(); // Node (tests) : ne retient pas la fin du processus
+      }
     },
   };
 }

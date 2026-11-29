@@ -10,8 +10,13 @@ import { diskCache } from '../cache.js';
 import { autoFr } from '../translate.js';
 import { SHOT_STATS, assistNames, athletePhoto, boardQuery, byName, driverPhoto, getJson, headshotUrl, isScoring, readTeamsCache, safe, scoreText, scorerName, sportOfLeague, statOf, teamsFromCore, teamsFromDirectory, toTeam, writeTeamsCache, ymd } from './core.js';
 import { fillGameLogos, fillLogos, logoError } from './logos.js';
-import { fetchRaceBoard, fetchRaceRange } from '../races.js';
-import { cflBoard, cflRange, cflTeamGames } from '../cfl.js';
+// Ski, biathlon, marathons, volleyball de la FIVB (races.js) et LCF (cfl.js) :
+// chargés seulement quand une de ces ligues est demandée.
+const fetchRaceBoard = async (...a) => (await import('../races.js')).fetchRaceBoard(...a);
+const fetchRaceRange = async (...a) => (await import('../races.js')).fetchRaceRange(...a);
+const cflBoard = async (...a) => (await import('../cfl.js')).cflBoard(...a);
+const cflRange = async (...a) => (await import('../cfl.js')).cflRange(...a);
+const cflTeamGames = async (...a) => (await import('../cfl.js')).cflTeamGames(...a);
 
 /** Listes intégrées à l'app, pour les ligues dont on a une copie vérifiée. */
 export const BUNDLED_TEAMS = { nhl: NHL_TEAMS };

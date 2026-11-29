@@ -45,6 +45,25 @@ export function wallpaperPlacement(w, h, style, tile, screenBox, win, ratio = 1)
   };
 }
 
+let moveListening = false;
+
+/** Écoute les déplacements de la fenêtre (une seule fois par page). */
+function listenMoves() {
+  if (moveListening) return;
+  const win = tauri()?.window?.getCurrentWindow?.();
+  if (!win?.onMoved) return;
+  moveListening = true;
+  // Plusieurs déplacements par image pendant un glisser : un seul recalage.
+  let queued = false;
+  const onMove = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; place(); });
+  };
+  win.onMoved(onMove).catch(() => { moveListening = false; });
+  win.onScaleChanged?.(onMove).catch(() => {});
+}
+
 /** Recale le fond d'écran quand la fenêtre bouge (ou change d'écran). */
 function place() {
   if (!wall) return;
@@ -97,7 +116,10 @@ export async function applyGlass(mode) {
     await loadWallpaper();
     if (wanted !== mode) return;
     root.classList.add('glass');
-    timers.push(setInterval(place, 400));
+    // Recalé quand Windows dit que la fenêtre a bougé, plutôt que de vérifier
+    // sans cesse ; une vérification lente reste en secours (écran changé…).
+    listenMoves();
+    timers.push(setInterval(place, 5000));
     timers.push(setInterval(() => { loadWallpaper().catch(() => {}); }, 60 * 1000));
   } catch {
     root.classList.remove('glass');

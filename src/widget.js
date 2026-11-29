@@ -882,6 +882,8 @@ const WALLPAPER_EVERY_MS = 60 * 1000;
 const WALLPAPER_LIVE_MS = 15 * 1000;
 const WALLPAPER_IDLE_MS = 15 * 60 * 1000;
 let wallpaperKey = '';
+let wallpaperCalmKey = ''; // la même, sans l'horloge des matchs en cours
+const WALLPAPER_CLOCK_MS = 2 * 60 * 1000;
 let wallpaperAt = 0;
 let wallpaperBusy = false;
 let wallpaperBusySince = 0;
@@ -960,8 +962,14 @@ async function updateWallpaper() {
     const model = buildModel({ today: followed, teamGames, fresh, standings, favInfo: prefs.favInfo, division, f1, heroMax: wallpaperOptions(prefs).heroCount });
     saveModel(model);
     // Les options comptent aussi : changer la couleur redessine l'image.
-    const key = modelKey(model) + JSON.stringify(prefs.wallpaper ?? {}) + prefs.theme + wallpaperColors(prefs, followed).join();
-    if (key === wallpaperKey && Date.now() - wallpaperAt < WALLPAPER_IDLE_MS) return;
+    const extra = JSON.stringify(prefs.wallpaper ?? {}) + prefs.theme + wallpaperColors(prefs, followed).join();
+    const key = modelKey(model) + extra;
+    const calmKey = modelKey(model, { clock: false }) + extra;
+    const age = Date.now() - wallpaperAt;
+    if (key === wallpaperKey && age < WALLPAPER_IDLE_MS) return;
+    // Seule l'horloge d'un match a bougé : l'image entière n'est redessinée
+    // qu'aux 2 minutes. Un but, une nouvelle période : tout de suite.
+    if (calmKey === wallpaperCalmKey && age < WALLPAPER_CLOCK_MS) return;
 
     const scale = window.devicePixelRatio || 1;
     const canvas = document.createElement('canvas');
@@ -975,6 +983,7 @@ async function updateWallpaper() {
     // Un clic sur un match du fond d'écran ouvre sa fenêtre Match.
     invoke('set_wallpaper_spots', { width: canvas.width, height: canvas.height, spots }).catch(() => {});
     wallpaperKey = key;
+    wallpaperCalmKey = calmKey;
     wallpaperAt = Date.now();
   } catch (err) {
     if (String(err).includes('fond-change')) {
@@ -1724,10 +1733,23 @@ async function doRefresh(force) {
  * Prochain relevé : 10 s pendant un match, sinon 5 min — mais jamais après
  * l'heure de départ d'un match suivi, pour le voir commencer à temps.
  */
+const REFRESH_HIDDEN_LIVE_MS = 30_000; // un match est en cours, mais le widget est caché
+let lastRefreshAt = 0;
+
+// Widget de nouveau visible : relevé tout de suite s'il date de plus de 10 s.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && Date.now() - lastRefreshAt > REFRESH_LIVE_MS) refresh();
+});
+
 function schedule(hasLive, games, offline = false) {
+  lastRefreshAt = Date.now();
   clearTimeout(timer);
   // Sans réseau : nouvel essai toutes les 30 s (et tout de suite au retour du Wi-Fi).
-  let delay = offline ? 30_000 : hasLive ? REFRESH_LIVE_MS : REFRESH_IDLE_MS;
+  // Widget caché (jeu en plein écran, masqué) et pas de fond d'écran à tenir à
+  // jour : toutes les 30 s pendant un match ; les notifications arrivent quand
+  // même, et tout est relu dès que le widget réapparaît.
+  const unseen = document.hidden && !wallpaperMode();
+  let delay = offline ? 30_000 : hasLive ? (unseen ? REFRESH_HIDDEN_LIVE_MS : REFRESH_LIVE_MS) : REFRESH_IDLE_MS;
   const now = Date.now();
   for (const g of games) {
     if (g.state !== 'pre' || !isDate(g.startsAt)) continue;

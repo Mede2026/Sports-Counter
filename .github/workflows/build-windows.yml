@@ -45,6 +45,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Tests de l'app (sans réseau)
+        run: node tests/run-unit.mjs
+
       - name: Vérifier l'app avec les vraies données
         run: node tests/donnees-reelles.mjs
 
