@@ -1,295 +1,192 @@
+<div align="center">
+
+<img src="src-tauri/icons/128x128@2x.png" width="112" alt="Icône de Sports Counter" />
+
 # Sports Counter
 
-Widget flottant de scores sportifs en direct pour **Windows**.
-Il reste au-dessus de toutes les fenêtres, se déplace à la souris, et affiche
-seulement les équipes que tu choisis.
+**Tes scores en direct, toujours sous les yeux.**<br />
+Un petit widget flottant pour Windows et Mac qui suit seulement tes équipes,
+tes pilotes et tes joueurs, et te prévient à chaque but.
 
-![Le widget](tools/preview/widget.png)
+[![Version](https://img.shields.io/github/v/release/Mede2026/Sports-Counter?label=version&color=4aa3ff)](https://github.com/Mede2026/Sports-Counter/releases/latest)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?logo=windows&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-11%2B-111?logo=apple&logoColor=white)
+![Tauri](https://img.shields.io/badge/Tauri-2-24c8db?logo=tauri&logoColor=white)
+![Langues](https://img.shields.io/badge/langues-fran%C3%A7ais%20%7C%20English-ff7a45)
 
-## Ce que ça fait
+**Français** · [English](README.en.md)
 
-- **Toujours au-dessus** des autres fenêtres (ou posé sur le bureau, au choix).
-- **Déplaçable** : tu attrapes la barre du haut, la position est retenue au prochain lancement.
-- **Impossible à perdre hors de l'écran** : le widget est ramené dans la zone
-  visible s'il en dépasse, et ne passe jamais sous la barre des tâches.
-- **Collé en bas à gauche** au premier lancement, juste au-dessus de la barre
-  des tâches. Posé dans la moitié basse de l'écran, il grandit vers le haut :
-  son bord inférieur reste collé à la barre.
-- **Activable / désactivable** : `Ctrl + Alt + S`, ou clic droit sur l'icône dans la zone de notification → Afficher / masquer. Un clic gauche sur l'icône ouvre les réglages.
-- **`Ctrl + Alt + M`** : ouvre la fenêtre Match du match en cours (sinon du prochain).
-- **Raccourcis au choix** : Réglages → Raccourcis clavier → « Modifier », puis
-  taper la combinaison (avec Ctrl ou Alt).
-- **Logos des équipes** affichés à côté de chaque score.
-- **Choix des équipes** dans une fenêtre de réglages, ligue par ligue.
-- **Rafraîchissement adaptatif** : toutes les 10 s pendant un match (fond d’écran : toutes les 15 s), toutes les 5 min sinon.
-- **Prochain match** : une équipe favorite qui ne joue pas aujourd'hui montre
-  quand même son prochain match (jusqu'à 10 jours).
-- **F1** : la séance en cours ou la prochaine, et le **top 3** 🥇🥈🥉 pendant
-  et après chaque séance. **Pilotes favoris** au choix (avec leur photo) : mis en
-  évidence, sa position affichée même hors du podium, et une notification
-  s'ils prennent la tête ou terminent sur le podium.
-- **Compte à rebours** avant chaque match ou séance (« dans 2 h 15 »), et
-  **rappel** par notification 5, 15, 30 ou 60 min avant (au choix).
-- **Fiche des équipes** (victoires-défaites) et **tirs au but** au hockey.
-- **Derniers résultats** : ✅ ❌ des 5 derniers matchs à côté de tes équipes.
-- **Mode Grand Prix** : pendant une course, top 5 et écarts en direct.
-- **Joueurs favoris au hockey** (choisis dans l'alignement, ou par leur nom) :
-  notification spéciale 🚨 quand l'un d'eux marque, ⭐ dans la fenêtre Match.
-- **Calendrier** : matchs de tes équipes et Grands Prix, d'aujourd'hui à
-  dans 30 jours.
-- **Thème** du widget et des notifications : sombre, clair ou comme Windows.
-- **Notes de mise à jour** : après chaque mise à jour, un écran résume les
-  nouveautés en quelques phrases (à revoir en cliquant sur la version dans
-  les réglages). Elles se trouvent dans `src/lib/changelog.js`.
-- **En français** : statuts traduits sur place (« Haut de la 4e », « 3e quart »,
-  « Mi-temps »…). Le reste (descriptions des jeux, statuts rares, résultats
-  UFC…) est traduit par Google Traduction, sans compte ni clé à créer
-  (désactivable dans les réglages).
-- **Sans Internet** : le widget le dit clairement (« vérifie ta connexion
-  Internet »), garde les derniers scores connus et réessaie tout seul.
-- **Fenêtres translucides** : ton fond d'écran, flou, derrière toutes les
-  fenêtres de l'app (effet de vitre), ou fond plein (Réglages → Transparence).
-- **Couleurs de ton équipe** sur la bordure du widget.
-- **Clic sur un match** : ouvre la **fenêtre Match** — pointage par période,
-  buts avec les passes, statistiques face à face, pénalités, classement des
-  deux équipes. En F1 : classement complet, ton pilote, programme du
-  week-end. Un bouton y ouvre aussi la page ESPN.
-- **Fenêtre Match, onglets** : Résumé, **Joueurs** (box score : les stats de
-  chaque joueur) et **Jeux** (tous les jeux du match, traduits en français).
-- **Séries éliminatoires** : Classements → Séries. Le tableau complet (LNH,
-  NBA, WNBA, MLB, NFL), reconstruit à partir des matchs éliminatoires d'ESPN.
-- **Compétitions internationales** : Coupe du monde (et féminine), Euro, Copa
-  América, Ligue des nations, Gold Cup, matchs amicaux. Suis ton pays, ou
-  coche « Suivre toute la compétition » pour tous les matchs et tous les buts.
-- **Golf** (PGA, LPGA) : tableau des meneurs, notification quand le meneur
-  change et pour le vainqueur.
-- **Tennis** (ATP, WTA) : tes joueurs favoris (manches, rappel, résultat), et
-  si tu veux tous les matchs en direct du circuit.
-- **Sports d'hiver** : ski alpin, ski de fond, saut à ski, combiné nordique,
-  snowboard et ski acrobatique (Coupe du monde, Mondiaux et Jeux olympiques,
-  d'après le site de la FIS), et **biathlon** avec les résultats en direct
-  (API de l'IBU). Le podium dans le widget, le classement complet dans la
-  fenêtre Match, une notification au gagnant.
-- **Marathons majeurs** : Tokyo, Boston, Londres, Sydney, Berlin, Chicago et
-  New York, avec les gagnants et leur temps (d'après Wikipédia).
-- **Volleyball international** : Ligue des nations (VNL), championnats du
-  monde (hommes et femmes) et Mondial des clubs, d'après le service de
-  données de la FIVB : sets gagnés, points de chaque set, notification à
-  chaque set.
-- **Jeux olympiques** : hockey et basketball olympiques (hommes et femmes),
-  pendant les Jeux.
-- **Alignement** (fenêtre Match) : trios et paires de défense au hockey (grille
-  de profondeur d'ESPN), ordre des frappeurs et lanceurs au baseball.
-- **F1, fenêtre Match** : un bouton par séance (essais, qualifs, sprint, course)
-  et l'onglet Championnat (pilotes et constructeurs).
-- **Taille du widget** : petit, moyen ou grand.
-- **Joueurs favoris de tous les sports** (Réglages → Joueurs favoris) : ligue,
-  puis recherche dans toute la ligue. Leurs matchs sont suivis, avec une
-  notification pour leurs buts, passes, touchés et circuits, et leur fiche à la
-  fin du match.
-- **Joueurs et pilotes favoris** : notification « 🚨 BUT DE … » ou « 🅰️ PASSE DE … »
-  avec la photo du joueur ; en F1, « ⬆️ … dépasse … » pendant la course.
-- **Encore plus de notifications** : tour du chapeau 🎩, filet désert 🥅,
-  prolongation et tirs de barrage ⏱️, match 7, série gagnée ou élimination 🏆,
-  drapeau rouge, voiture de sécurité et arrêts aux puits en F1.
-- **Résumé du matin** ☀️ : entre 6 h et midi, une notification avec les
-  résultats d'hier de tes équipes et la fiche de tes joueurs favoris.
-- **Combattants favoris (UFC)** : choisis-les avec leur photo (Réglages → UFC).
-  Leur combat est mis en évidence ⭐ dans le widget, la fenêtre Match et le
-  calendrier, avec un rappel avant et une notification de victoire ou défaite.
-- **Classements** : onglet dans la fenêtre des réglages. Toutes les ligues
-  d'équipes (tes équipes en évidence) et le championnat de F1, pilotes et
-  constructeurs.
-- **Classement des joueurs** : Classements → Joueurs. Les 10 meilleurs de
-  chaque catégorie (points, buts, passes, gardiens…), avec photo et équipe.
-- **Fenêtre Match, en plus** : chances de victoire, faits saillants vidéo,
-  les 3 étoiles (hockey) et les meneurs du match, avec photos.
-- **Démarrage instantané** : les derniers scores s'affichent tout de suite, et
-  calendriers, classements et résultats sont gardés sur le disque.
-- **Section Réglages** dans la fenêtre des réglages, rangée par thèmes.
-- **Démarre avec Windows** et **se cache pendant les jeux en plein écran**
-  (deux cases dans les réglages).
-- **Mises à jour** : l'app en cherche toute seule et **demande avant
-  d'installer** (« Installer » / « Plus tard ») ; bouton « Rechercher une mise
-  à jour » dans les réglages.
-- **Affichage du widget** : Toujours devant, Sur le bureau (derrière tes
-  fenêtres ; les notifications passent quand même devant), Pendant un match (il
-  apparaît quand un de tes matchs est en direct), ou Jamais (notifications
-  seulement).
-- **Mode compact** : une ligne par match — logo, pointage | pointage, logo.
-- **Séries éliminatoires de la LNH** : ronde, numéro du match, état de la série,
-  prolongations multiples ; statuts du hockey en français.
-- **Aimant** : lâché à moins de 40 px d'un bord, le widget y glisse et le bord
-  s'illumine.
-- **Notifications de l'app** : un encadré aux couleurs de l'équipe surgit
-  au-dessus du widget (en bas à gauche s'il est caché) pour un but — avec le
-  buteur quand ESPN le fournit —, un début ou une fin de match, ou une séance
-  de F1, puis disparaît après 6 s. Il ne prend jamais le clavier, se
-  tait pendant les jeux en plein écran, et un clic ouvre le match sur ESPN.
-  Au basket, seulement le début et la fin : le score y change trop souvent.
+<img src="docs/images/hero-fr.png" alt="Le widget, la fenêtre Match, une notification et les notes de mise à jour" />
 
-![Une notification](tools/preview/toast.png)
+</div>
 
-## Ligues couvertes
+## ✨ En bref
 
-- **Hockey** : LNH
-- **Basketball** : NBA, WNBA
-- **Football** : NFL, LCF, football universitaire (NCAA) · **Baseball** : MLB
-- **Soccer** : Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Ligue des
-  champions, Ligue Europa, MLS
-- **Course** : Formule 1 · **Combat** : UFC (galas : combat principal, combat
-  en cours, vainqueur et méthode ; carte complète dans la fenêtre Match)
+|  |  |
+|---|---|
+| 🪟 **Toujours visible** | Le widget flotte au-dessus de tes fenêtres (ou se pose sur le bureau), se déplace à la souris et se colle aux bords. |
+| 🔔 **Notifications** | Buts, passes, tours du chapeau, prolongations, fin de match serrée, séries, F1, UFC… avec la photo du joueur et un klaxon de but. |
+| 📊 **Fenêtre Match** | Un clic sur un match : chances de victoire, 3 étoiles, alignement, stats de chaque joueur, tous les jeux, carte des tirs. |
+| 🏎️ **Formule 1** | Classement en direct, écarts, pneus, carte du circuit, télémétrie, direction de course et championnat. |
+| 📅 **Calendrier et classements** | Les 30 prochains jours de tes équipes, les classements, les meneurs et le tableau des séries. |
+| 🖼️ **Fond d'écran d'infos** | Sur Windows, tes matchs et tes classements peuvent devenir ton fond d'écran. |
+| 🍎 **Liquid Glass sur Mac** | Le verre de macOS 26 sur toutes les fenêtres ; l'app vit dans la barre des menus. |
+| 🇬🇧 **Français ou anglais** | Toute l'app, dans la langue de ton choix (ou celle de ton ordi). |
 
-Les données viennent de l'API publique d'ESPN : **aucun compte, aucune clé
-d'API**. En contrepartie, c'est une API non officielle, qui peut changer sans
-préavis.
+<div align="center">
+<img src="docs/images/gallery-fr.png" alt="Fenêtres Match : F1, ski alpin et UFC" />
+</div>
 
-La liste des équipes de la LNH est intégrée à l'app (`src/lib/teams-nhl.js`) :
-l'adresse d'ESPN qui la fournit est illisible depuis une application. Pour les
-autres ligues, les équipes sont retrouvées dans le calendrier des matchs, qui,
-lui, est lisible.
+## 🏆 Sports et ligues
 
-## Obtenir l'app sans rien installer
+| Sport | Ligues et compétitions |
+|---|---|
+| 🏒 Hockey | LNH · hockey olympique |
+| 🏀 Basketball | NBA · WNBA · basketball olympique |
+| 🏈 Football | NFL · LCF · football universitaire (NCAA) |
+| ⚾ Baseball | MLB |
+| ⚽ Soccer | Premier League · La Liga · Serie A · Bundesliga · Ligue 1 · Ligue des champions · Ligue Europa · MLS |
+| 🌍 International | Coupe du monde (et féminine) · Euro · Copa América · Ligue des nations · Gold Cup · matchs amicaux |
+| 🏎️ Course | Formule 1 |
+| 🥊 Combat | UFC |
+| ⛳ Golf | PGA Tour · LPGA |
+| 🎾 Tennis | ATP · WTA |
+| 🏐 Volleyball | VNL · championnats du monde · Mondial des clubs · NCAA |
+| ⛷️ Sports d'hiver | Ski alpin · ski de fond · saut à ski · combiné nordique · snowboard · ski acrobatique · biathlon |
+| 🏃 Course à pied | Marathons majeurs (Tokyo, Boston, Londres, Sydney, Berlin, Chicago, New York) |
 
-C'est la voie recommandée. **Tu n'installes aucun outil de développement.**
+Les données viennent d'ESPN, d'OpenF1, de la LCF, de la FIS, de l'IBU, de la FIVB
+et de Wikipédia. **Aucun compte, aucune clé à créer.**
 
-1. Onglet **Actions** du dépôt → dernière exécution de « Compiler pour Windows »
-2. Section **Artifacts** en bas → télécharger `Sports-Counter-Windows`
-3. Décompresser, lancer l'installateur
+## 📥 Installer
 
-GitHub compile l'app sur une vraie machine Windows, et la taille exacte des
-fichiers produits s'affiche dans le résumé de chaque exécution.
+Télécharge la dernière version dans les
+**[Releases](https://github.com/Mede2026/Sports-Counter/releases/latest)**.
 
-Pour un lien de téléchargement permanent, voir « Publier une version »
-plus bas : l'installateur apparaît alors dans les **Releases** du dépôt.
+<table>
+<tr><th>🪟 Windows</th><th>🍎 Mac</th></tr>
+<tr valign="top"><td>
 
-## Mises à jour automatiques
+1. Télécharge le fichier **`…_x64-setup.exe`**
+2. Lance-le, c'est tout
 
-L'app vérifie au démarrage, puis toutes les 6 heures, s'il existe une version
-plus récente dans les **Releases** du dépôt. Si oui, elle la télécharge,
-**vérifie sa signature**, puis l'installe.
+Windows 10 ou 11.
 
-### La signature
+</td><td>
 
-Chaque version publiée est signée avec une **clé privée**. L'app contient la
-**clé publique** correspondante (`src-tauri/tauri.conf.json`) et refuse toute
-mise à jour qui n'a pas été signée avec la clé privée. Personne d'autre ne peut
-donc lui faire installer une fausse version.
+1. Télécharge le fichier **`.dmg`**
+2. Ouvre-le et glisse l'app dans **Applications**
+3. Premier lancement : **clic droit → Ouvrir**
 
-**La clé privée ne doit jamais entrer dans le dépôt.** Elle vit uniquement
-dans un secret GitHub :
+macOS 11 ou plus récent (Intel et puce Apple).
 
-1. Dépôt → **Settings** → **Secrets and variables** → **Actions**
-2. **New repository secret**
-3. Nom : `TAURI_SIGNING_PRIVATE_KEY`
-4. Valeur : tout le contenu du fichier de clé privée
+</td></tr>
+</table>
 
-Si ce secret est perdu, les versions déjà installées ne pourront plus se mettre
-à jour : il faudra générer une nouvelle paire de clés et réinstaller l'app une
-fois à la main.
+> [!NOTE]
+> **Sur Mac**, l'app n'est pas signée par un compte développeur Apple payant :
+> macOS affiche un avertissement au premier lancement. Fais **clic droit →
+> Ouvrir**, ou va dans **Réglages Système → Confidentialité et sécurité →
+> Ouvrir quand même**.
 
-### Publier une version
+Ensuite, **l'app se met à jour toute seule** : elle cherche une nouvelle
+version au démarrage puis toutes les 6 heures, vérifie sa signature et te
+demande avant de l'installer.
 
-1. Monter la version dans `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`
-   et `package.json` (par exemple `0.2.1`), et pousser
-2. Onglet **Actions** → **Compiler pour Windows** → **Run workflow**, cocher
-   **Publier une version signée**, puis **Run workflow**
+## ⌨️ Raccourcis
 
-GitHub crée l'étiquette `v0.2.1`, compile, signe et publie. Pousser soi-même
-une étiquette `v0.2.1` fonctionne aussi. La publication refuse de continuer
-si le secret est absent, ou si une étiquette poussée à la main ne correspond
-pas à la version de l'app.
+| Raccourci | Action |
+|---|---|
+| `Ctrl` + `Alt` + `S` | Afficher / masquer le widget |
+| `Ctrl` + `Alt` + `M` | Ouvrir le match en cours (sinon le prochain) |
+| Clic sur l'icône | Ouvrir les réglages |
+| Clic droit sur l'icône | Afficher / masquer · Réglages · Quitter |
 
-## Compiler soi-même (facultatif)
+Les deux raccourcis se changent dans **Réglages → Raccourcis clavier**.
 
-À ne faire que pour modifier le code et voir le résultat immédiatement.
-Il faut alors installer, une seule fois :
+## ⚙️ Réglages
 
-1. **Rust** — https://rustup.rs
-2. **Visual Studio Build Tools** avec la charge de travail « Développement Desktop en C++ »
-3. **Node.js** — https://nodejs.org
+<div align="center">
+<img src="docs/images/settings-fr.png" width="49%" alt="Réglages" />
+<img src="docs/images/calendar-fr.png" width="49%" alt="Calendrier" />
+</div>
+
+- **Langue** : automatique, français ou anglais.
+- **Affichage** : toujours devant, sur le bureau, pendant un match seulement, ou jamais (notifications seulement).
+- **Taille, thème, coins, mode compact, bandeau défilant**, couleur de ton équipe.
+- **Notifications** : rappel avant le match, résumé du matin, pénalités, fin de match serrée, klaxon de but, heures silencieuses.
+- **Favoris** : équipes, pilotes, combattants, golfeurs, joueurs de tennis et joueurs de tous les sports.
+- **Diagnostic** : teste chaque ligue depuis ton ordinateur.
+
+<details>
+<summary><b>❓ Le widget a disparu ?</b></summary>
+
+1. Appuie sur **`Ctrl + Alt + S`**.
+2. Ou relance l'app : elle ne s'ouvre pas en double, elle réaffiche le widget.
+3. Ou clique sur **Afficher le widget** dans les réglages.
+
+Sur Windows, l'icône est souvent cachée derrière la petite flèche `^` à côté de
+l'horloge. Pour l'épingler : *Paramètres → Personnalisation → Barre des tâches
+→ Autres icônes de la barre d'état système*.
+</details>
+
+## 🛠️ Pour les développeurs
+
+<details>
+<summary><b>Compiler sans rien installer (GitHub Actions)</b></summary>
+
+1. Onglet **Actions** → **Compiler pour Windows et Mac** → dernière exécution
+2. Section **Artifacts** : `Sports-Counter-Windows` ou `Sports-Counter-Mac`
+
+Pour publier une version : monter la version dans `package.json`,
+`src-tauri/tauri.conf.json` et `src-tauri/Cargo.toml`, pousser, puis lancer le
+workflow avec **Publier une version signée**. Les versions sont signées avec
+une clé privée gardée seulement dans le secret GitHub
+`TAURI_SIGNING_PRIVATE_KEY` ; elle ne doit **jamais** entrer dans le dépôt.
+</details>
+
+<details>
+<summary><b>Compiler sur ton ordinateur</b></summary>
+
+Il faut [Rust](https://rustup.rs), [Node.js](https://nodejs.org) et, sur
+Windows, les *Visual Studio Build Tools* (C++).
 
 ```bash
 npm install
-npm run dev      # lance l'app en mode développement
-npm run build    # produit l'installateur dans src-tauri/target/release/bundle/
+npm run dev      # l'app en mode développement
+npm run build    # l'installateur, dans src-tauri/target/release/bundle/
+npm test         # les tests
 ```
 
-> **Attention** : cet outillage occupe **3 à 6 Go**, et le dossier de
-> compilation `src-tauri/target` encore **2 à 4 Go**. Ça ne concerne que la
-> machine qui compile — l'app produite, elle, reste à quelques mégaoctets.
-> Tu peux supprimer `src-tauri/target` à tout moment, il se régénère.
->
-> Si tu ne veux pas de ça, utilise la GitHub Action ci-dessus : tu modifies le
-> code, tu pousses, et tu récupères l'installateur compilé.
+Sans rien compiler, `src/index.html?demo` (et `match.html?demo`,
+`settings.html?demo`) s'ouvrent dans un navigateur avec des données de démo.
+`node tools/readme-images.js` refait les images de ce README.
+</details>
 
-## Aperçu sans compiler
-
-```bash
-npm run preview
-```
-
-Rend le widget et l'écran de réglages dans Chromium avec des données de
-démonstration, et enregistre les captures dans `tools/preview/`.
-Tu peux aussi ouvrir `src/index.html?demo` via n'importe quel serveur local.
-
-## Organisation du code
+<details>
+<summary><b>Organisation du code</b></summary>
 
 | Chemin | Rôle |
 |---|---|
-| `src/index.html`, `widget.js`, `widget.css` | le widget lui-même |
-| `src/settings.html`, `settings.js`, `settings.css` | le choix des équipes, du pilote et la section Réglages |
-| `src/match.html`, `match.js`, `match.css` | la fenêtre de détail d'un match |
-| `src/lib/time.js` | heures et comptes à rebours |
-| `src/lib/f1-logo.js` | logo de la F1, intégré à l'app |
-| `src/lib/api.js` | appels à ESPN et mise en forme des données |
-| `src/lib/leagues.js` | catalogue des ligues |
-| `src/lib/store.js` | préférences, dans `localStorage` |
-| `src/lib/crest.js` | logo d'équipe, avec repli sur un monogramme coloré |
-| `src-tauri/src/lib.rs` | fenêtre, zone de notification, raccourci global, relais réseau |
-| `tools/` | génération des icônes et des aperçus |
+| `src/index.html`, `widget.js` | le widget |
+| `src/match.html`, `match.js` | la fenêtre Match |
+| `src/settings.html`, `settings.js` | réglages, calendrier, classements |
+| `src/toast.html`, `toast.js` | les notifications |
+| `src/lib/espn/` | lecture des données d'ESPN |
+| `src/lib/openf1.js`, `races.js`, `cfl.js` | F1, sports d'hiver, marathons, volleyball, LCF |
+| `src/lib/events.js` | ce qui mérite une notification |
+| `src/lib/i18n.js`, `i18n-en-*.js` | la langue de l'app et le dictionnaire anglais |
+| `src/lib/changelog.js` | les notes de mise à jour |
+| `src-tauri/src/lib.rs` | fenêtres, icône, raccourcis, relais réseau, mises à jour |
+| `tests/` | tests unitaires et test dans le navigateur |
+</details>
 
-Les requêtes réseau partent d'abord de la page elle-même : dans l'app, elle
-tourne dans WebView2, un vrai Chromium, et le pare-feu d'ESPN accepte ce type
-de client. Si ce chemin échoue, un relais Rust (commande `espn_get`) prend le
-relais ; son domaine est fixé dans le code, donc l'interface ne peut pas
-rediriger les appels ailleurs.
-
-## Réglages disponibles
-
-- Équipes suivies, par ligue
-- Mode compact (masque les noms d'équipes)
-- Nombre de matchs affichés (1 à 10)
-- Opacité du widget
-- Masquage automatique des matchs terminés depuis plus de 6 h
-
-## Retrouver le widget quand il a disparu
-
-Windows range souvent les nouvelles icônes de la zone de notification derrière
-la petite flèche `^`, à côté de l'horloge. Trois façons de rappeler le widget :
-
-1. **`Ctrl + Alt + S`**
-2. **Relancer l'app** depuis le menu Démarrer : elle ne s'ouvre pas en double,
-   elle réaffiche le widget
-3. Bouton **« Afficher le widget »** dans la fenêtre de réglages
-
-Pour épingler l'icône à côté de l'horloge : *Paramètres → Personnalisation →
-Barre des tâches → Autres icônes de la barre d'état système*.
-
-## Limites connues
-
-- L'API ESPN n'est pas officielle : si ESPN change son format, il faudra adapter
-  `src/lib/api.js`.
-- La Formule 1 n'a pas de suivi tour par tour : le widget affiche la course en
-  cours ou la prochaine, sans classement en direct.
-- Le chiffrement des connexions passe par Schannel, le composant TLS de
-  Windows, plutôt que par une bibliothèque embarquée. L'app est plus légère,
-  mais elle suit le magasin de certificats du système.
-
-## Licence
+## 📄 Licence
 
 **Tous droits réservés.** Tu peux télécharger l'app depuis les versions
 officielles et l'utiliser pour toi. Copier, modifier, redistribuer ou
-réutiliser le code, les images ou la conception est interdit sans
-autorisation écrite. Le code est visible sur GitHub, mais ce n'est **pas** un
-logiciel libre. Détails : [`LICENSE`](LICENSE).
+réutiliser le code, les images ou la conception est interdit sans autorisation
+écrite. Le code est visible sur GitHub, mais ce n'est **pas** un logiciel
+libre. Détails : [`LICENSE`](LICENSE).
+
+<div align="center"><sub>Fait au Québec 🍁 · Données d'ESPN, OpenF1, LCF, FIS, IBU, FIVB et Wikipédia</sub></div>
