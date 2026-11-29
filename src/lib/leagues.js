@@ -1,5 +1,6 @@
 import { F1_LOGO } from './f1-logo.js';
 import { LEAGUE_ICONS } from './league-icons.js';
+import { isEn } from './i18n.js';
 
 // Catalogue des ligues supportées.
 // `path` correspond au segment {sport}/{league} de l'API ESPN.
@@ -81,6 +82,27 @@ export const LEAGUES = [
   { id: 'biathlon', group: 'Sports d’hiver', label: 'Biathlon',         path: 'race/biathlon', kind: 'race', source: 'ibu', accent: '#ef9a9a', short: 'BIAT' },
   { id: 'marathon', group: 'Course à pied', label: 'Marathons majeurs', path: 'race/marathon', kind: 'race', source: 'marathon', accent: '#ffcc80', short: 'MARA' },
 ];
+
+// Noms anglais (app en anglais).
+const EN_NAMES = {
+  nhl: ['NHL', 'NHL'], cfl: ['CFL', 'CFL'], ncaaf: ['College Football', 'NCAA'], ucl: ['Champions League', 'UCL'],
+  uel: ['Europa League', 'UEL'], wc: ['World Cup', 'WC'], wwc: ["Women's World Cup", 'WWC'], unl: ['Nations League', 'UNL'],
+  intl: ['Friendlies', 'FRI'], f1: ['Formula 1', 'F1'], vbw: ["NCAA Volleyball (W)", 'VB-W'], vbm: ["NCAA Volleyball (M)", 'VB-M'],
+  vnlm: ["Nations League (M)", 'VNL-M'], vnlw: ["Nations League (W)", 'VNL-W'], vwchm: ['World Championship (M)', 'WCH-M'],
+  vwchw: ['World Championship (W)', 'WCH-W'], vclub: ['Club World Championship', 'CLUB'],
+  olyhm: ['Olympic Hockey (M)', 'OLY-H'], olyhw: ['Olympic Hockey (W)', 'OLY-HW'], olybm: ['Olympic Basketball (M)', 'OLY-B'],
+  olybw: ['Olympic Basketball (W)', 'OLY-BW'], skial: ['Alpine Skiing', 'ALP'], skifond: ['Cross-Country Skiing', 'XC'],
+  saut: ['Ski Jumping', 'JUMP'], combine: ['Nordic Combined', 'NC'], freeski: ['Freestyle Skiing', 'FREE'],
+  marathon: ['Major Marathons', 'MARA'],
+};
+const EN_GROUPS = { Course: 'Racing', Combat: 'Fighting', Olympiques: 'Olympics', 'Sports d’hiver': 'Winter Sports', 'Course à pied': 'Running' };
+if (isEn) {
+  for (const l of LEAGUES) {
+    const n = EN_NAMES[l.id];
+    if (n) [l.label, l.short] = n;
+    l.group = EN_GROUPS[l.group] ?? l.group;
+  }
+}
 
 // Icône dessinée pour les ligues dont ESPN ne donne pas de logo utilisable.
 for (const l of LEAGUES) if (!l.logo && LEAGUE_ICONS[l.id]) l.logo = LEAGUE_ICONS[l.id];

@@ -1,6 +1,9 @@
 // Notes de mise à jour : quelques points d'une phrase par version.
 // À compléter à chaque nouvelle version (la plus récente en haut).
 export const CHANGELOG = {
+  '1.7.0': [
+    '🇬🇧 L’app existe maintenant en anglais ! Réglages → Général → Langue : Automatique (la langue de l’ordinateur), Français ou English. Tout suit : le widget, les notifications, la fenêtre Match, le calendrier et le menu de l’icône.',
+  ],
   '1.6.0': [
     '🍎 Version Mac : l’app existe maintenant pour Mac (Intel et puce Apple), avec le verre Liquid Glass de macOS 26 sur toutes ses fenêtres (verre flou sur les versions d’avant). Sur Mac, elle vit dans la barre des menus ; le mode fond d’écran et « Cacher en plein écran » restent propres à Windows.',
     '⚡ Plus léger en arrière-plan : moins de relevés quand le widget est caché, le fond d’écran redessiné moins souvent, et la mémoire écrite sur le disque une seule fois par seconde au plus.',
@@ -265,6 +268,94 @@ export const CHANGELOG = {
     '⌨️ Ctrl + Alt + M ouvre la fenêtre du match en cours.',
   ],
 };
+
+// Les mêmes notes en anglais (app en anglais), depuis la 1.0. Les plus
+// anciennes restent en français.
+export const CHANGELOG_EN = {
+  '1.7.0': [
+    '🇬🇧 The app now speaks English! Settings → General → Language: Automatic (your computer’s language), Français or English. Everything follows: the widget, notifications, the Game window, the calendar and the tray menu.',
+  ],
+  '1.6.0': [
+    '🍎 Mac version: the app now runs on Mac (Intel and Apple silicon), with macOS 26 Liquid Glass on every window (frosted glass on older versions). On Mac it lives in the menu bar; wallpaper mode and “Hide in full screen” stay Windows-only.',
+    '⚡ Lighter in the background: fewer checks while the widget is hidden, the wallpaper redrawn less often, and storage written to disk at most once per second.',
+  ],
+  '1.5.0': [
+    '🏈 CFL fixed: ESPN no longer covers the CFL (its scoreboard was stuck on the 2022 Grey Cup). The app now reads the league’s official scoreboard: every 2026 game, the playoffs (division finals, 113th Grey Cup), the live score with quarter and clock, and the standings by division. Your checked teams stay checked.',
+  ],
+  '1.4.4': [
+    '🏎️ F1: in practice 1, young drivers (often from F2) standing in for a race driver are marked “reserve”, in the widget and the Game window. The rules make every team lend them a car a few times a season.',
+  ],
+  '1.4.3': [
+    '🪟 Transparency redone: Windows “glass” stayed black on Windows 11 and showed its buttons (minimize, maximize, close). The app now draws your wallpaper itself, blurred, behind its windows, exactly where they sit on screen: a real glass effect, and no more Windows buttons.',
+  ],
+  '1.4.2': [
+    '🪟 “Glass” transparency (new, default): much more translucent, like the glass File Explorer. Your wallpaper shows clearly, blurred, behind every window of the app. Acrylic and mica are more transparent too.',
+  ],
+  '1.4.1': [
+    '🪟 Translucent windows: the gray Windows buttons (minimize, maximize, close) no longer appear at the top of the widget and windows.',
+  ],
+  '1.4.0': [
+    '🪟 Translucent windows: the Windows glass effect (acrylic) on the widget, settings, Game window, release notes and notifications. The desktop shows through, blurred. Settings → Transparency: Acrylic, Mica (Windows 11) or None.',
+  ],
+  '1.3.0': [
+    '🏐 International volleyball: Nations League (VNL) and World Championships, men and women, plus the Club World Championship. The set score in the widget, a notification for every set, and each set’s points when you click. (FIVB data, ESPN doesn’t have these tournaments.)',
+  ],
+  '1.2.1': [
+    '🏎️ F1: during the race, the current lap and the total (“Lap 54 / 56”) instead of “In progress”. In the sprint: the current lap.',
+  ],
+  '1.2.0': [
+    '⛷️ Winter sports: alpine skiing, cross-country, ski jumping, Nordic combined, snowboard and freestyle. World Cup, World Championships and Olympics, with the podium in the widget and the full results when you click. (FIS data, ESPN doesn’t have these sports.)',
+    '🎯 Biathlon: every World Cup race, with live standings during the race.',
+    '🏃 Major marathons: Tokyo, Boston, London, Sydney, Berlin, Chicago and New York, with the winners and their times.',
+    '🏅 Olympics: Olympic hockey and basketball, men and women (during the Games).',
+    '🔔 A notification when each followed race starts, then for the winner.',
+  ],
+  '1.1.4': [
+    '🖱️ Wallpaper: closing an app with its X (or clicking in a window) no longer opens the Game window when a wallpaper game is right behind. Only a click directly on the desktop counts.',
+  ],
+  '1.1.3': [
+    '🖼️ Wallpaper: the score of a live game now shows (it sometimes stayed “– – –”).',
+    '🔍 Wallpaper: big games are much bigger, placed in the grid that takes the most room.',
+    '🔴 Wallpaper: during a game, only live games are shown; upcoming ones come back when it’s over.',
+    '⚡ During a game: the widget refreshes every 10 s (instead of 25 s), and the wallpaper every 15 s (instead of a minute).',
+  ],
+  '1.1.2': [
+    '🖼️ Wallpaper: all your games today in big (live ones first), not just one. “Big games” setting: 1, 2, 3, 4 or 6.',
+    '↔️ No more side-scrolling in windows: toolbars wrap when the window is narrow.',
+    '🧊 No more frozen app: a stuck connection (often after sleep) stopped every check, and the wallpaper stayed on an old date. Every request now gives up after 15 s, a stuck check is restarted, and everything is reloaded when the computer wakes up.',
+    '🖼️ Wallpaper: Windows no longer keeps an old image after the app restarts.',
+    '⚾ Playoffs: an opponent not known yet shows as “TBD” or “Phillies or Brewers”, with a “?” in the logo (the text used to overflow).',
+  ],
+  '1.1.1': [
+    '🩺 Diagnostics: a complete league where ESPN lacks some logos (small colleges in volleyball) shows ⚠️ instead of ❌. Those teams keep their color badge with their abbreviation.',
+  ],
+  '1.1.0': [
+    '🏐 Volleyball: US college volleyball (NCAA women and men), with the current set’s points, a notification for every set won, the score by set and the standings. (ESPN has no pro volleyball league.)',
+    '⚽ Europa League: all 36 teams (two clubs were wrongly left out).',
+    '🏈 College football: only the ~130 Division I teams, instead of over 700.',
+    '👤 Player page: correct birth date (ESPN writes it day/month), height and weight finally shown.',
+  ],
+  '1.0.0': [
+    '🎉 Sports Counter 1.0!',
+    '📢 Goal horn: when your team or one of your players scores, a sound (horn in hockey and football, whistle in soccer, siren in basketball, organ in baseball). Sound and volume in Settings → Notifications, with a “Try it” button.',
+    '🌙 Quiet hours: no notifications during the hours you choose (at night, for example), then a single recap of what you missed.',
+    '📺 Where to watch: the channels (RDS, TVA Sports, Sportsnet, TSN…) in the widget before the game and in the Game window.',
+    '🤝 Game window: the season head-to-head (“MTL leads the series 2-1”) with every meeting.',
+    '📰 Game window: ESPN news about the game, otherwise about your team. One click opens the article.',
+    '🏒 Lines fixed: ESPN sometimes gave a 20-year-old lineup (Koivu, Kovalev, Markov…). Lines now come from ice time in the game (or the last game), and ESPN’s depth chart is kept only if it matches the current team.',
+    '🏁 F1 in the widget: a line above the podium says what it shows (“Race result · Sat 26”, “Qualifying: starting grid”…). Between qualifying and the race, the starting grid stays up.',
+    '📅 Calendar: choose “All of the NHL” (or any league) to see all its games, not just your teams’. Your teams stay highlighted.',
+    '👤 Standings: click a player for their page (age, height in cm and feet, weight in kg and pounds, draft, season stats, recent games) and add them to your favorites.',
+    '🏒 Click a team (standings or team list) for its page: recent and upcoming games, news, roster. In the list, the ✓ check mark now follows the team.',
+    '📜 Scrolling ticker: scores scroll along a thin strip at the top or bottom of the screen (Settings → Widget).',
+    '🏀 WNBA: national teams from exhibition games (Japan, Nigeria…) no longer mix into the team list.',
+    '🐛 Bug hunt: the Calendar no longer gets stuck on “Loading” when you switch leagues quickly; better-written F1 notifications; the team page shows even when ESPN has no standings; fallback logos fixed; ticker readable on errors; espn.ca article links accepted.',
+    '✅ Before every release, GitHub checks that the app still reads real ESPN and OpenF1 data correctly.',
+  ],
+};
+
+/** Notes d'une version dans la langue de l'app (sinon en français). */
+export const notesFor = (v, en) => (en && CHANGELOG_EN[v]) || CHANGELOG[v] || [];
 
 /** Compare deux numéros de version (« 0.4.2 » < « 0.4.10 »). */
 export function compareVersions(a, b) {

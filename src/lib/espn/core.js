@@ -2,6 +2,7 @@
 // (Découpé de api.js : les autres fichiers importent toujours depuis api.js.)
 import { LEAGUES_BY_ID } from '../leagues.js';
 import { errText } from '../err.js';
+import { LOCALE } from '../i18n.js';
 
 export const BASE = 'https://site.api.espn.com/apis/site/v2/sports';
 export const BASE_V2 = 'https://site.api.espn.com/apis/v2/sports';
@@ -99,7 +100,7 @@ export function toTeam(t) {
   };
 }
 
-export const byName = (a, b) => a.name.localeCompare(b.name, 'fr');
+export const byName = (a, b) => a.name.localeCompare(b.name, LOCALE);
 
 export function readTeamsCache(leagueId) {
   try {

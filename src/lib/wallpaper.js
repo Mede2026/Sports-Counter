@@ -6,9 +6,10 @@
 import { LEAGUES_BY_ID } from './leagues.js';
 import { TIME_FMT, dayText, isDate, isDateOnly } from './time.js';
 import { brightAccent, visibleTeamColor, alternating, playingColors, LIVE_THEME } from './color.js';
+import { LOCALE, tr, isEn } from './i18n.js';
 
 const FONT = '"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif';
-const DAY_FMT = new Intl.DateTimeFormat('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+const DAY_FMT = new Intl.DateTimeFormat(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
 
 const INK = '#f2f4f8';
 const MUTED = 'rgba(242, 244, 248, 0.58)';
@@ -242,7 +243,7 @@ function roundRect(ctx, x, y, w, h, r) {
 
 /** Texte coupé avec « … » s'il dépasse la largeur donnée. */
 function fitText(ctx, text, max) {
-  let s = String(text ?? '');
+  let s = tr(String(text ?? '')); // mesuré dans la langue de l'app
   if (ctx.measureText(s).width <= max) return s;
   while (s.length > 1 && ctx.measureText(`${s}…`).width > max) s = s.slice(0, -1);
   return `${s.trimEnd()}…`;
@@ -298,6 +299,12 @@ export function drawWallpaper(canvas, model, images, opts = {}) {
   const W = canvas.width;
   const H = canvas.height;
   const ctx = canvas.getContext('2d');
+  // App en anglais : chaque texte dessiné passe par le dictionnaire.
+  if (isEn && !ctx.trWrapped) {
+    const fill = ctx.fillText.bind(ctx);
+    ctx.fillText = (t, ...rest) => fill(tr(String(t)), ...rest);
+    ctx.trWrapped = true;
+  }
   // Zones cliquables : chaque match dessiné, pour ouvrir sa fenêtre Match.
   const spots = [];
   ctx.spot = (r, x, y, w, h) => {
@@ -366,7 +373,7 @@ export function drawWallpaper(canvas, model, images, opts = {}) {
     if (!rows.length || !room(1)) return;
     ctx.fillStyle = color;
     ctx.font = `700 ${Math.round(15 * u)}px ${FONT}`;
-    ctx.fillText(title.toUpperCase(), inner.x, y);
+    ctx.fillText(tr(title).toUpperCase(), inner.x, y);
     y += 22 * u;
     for (const r of rows) {
       if (!room(1)) break;
@@ -561,7 +568,7 @@ function drawCard(ctx, title, { x, y, w, h, u, color }, body) {
   ctx.stroke();
   ctx.fillStyle = color;
   ctx.font = `700 ${Math.round(15 * u)}px ${FONT}`;
-  ctx.fillText(fitText(ctx, title.toUpperCase(), w - 48 * u), x + 24 * u, y + 38 * u);
+  ctx.fillText(fitText(ctx, tr(title).toUpperCase(), w - 48 * u), x + 24 * u, y + 38 * u);
   body({ x: x + 24 * u, y: y + 58 * u, w: w - 48 * u, h: h - 76 * u });
 }
 

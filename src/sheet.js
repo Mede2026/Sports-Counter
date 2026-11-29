@@ -9,6 +9,7 @@ import { esc } from './lib/format.js';
 import { TIME_FMT } from './lib/time.js';
 import { autoFr, translated } from './lib/translate.js';
 import { errText } from './lib/err.js';
+import { LOCALE } from './lib/i18n.js';
 
 // Même crochet que dans la liste des équipes : suivre = cocher.
 const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4"
@@ -16,8 +17,8 @@ const CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const followBtn = (on, attr, yes, no) => `<button class="ghost ghost--small sh__follow${on ? ' sh__follow--on' : ''}" type="button" ${attr}>
   <span class="check">${CHECK}</span>${on ? yes : no}</button>`;
 
-const DAY = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short' });
-const WEEKDAY = new Intl.DateTimeFormat('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' });
+const DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
+const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 
 const el = {
   root: document.getElementById('sheet'),

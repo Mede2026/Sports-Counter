@@ -525,7 +525,11 @@ async fn open_match(app: AppHandle, league: String, event: String) -> Result<(),
         &app,
         MATCH,
         "match.html",
-        "Sports Counter — Match",
+        if english() {
+            "Sports Counter — Game"
+        } else {
+            "Sports Counter — Match"
+        },
         (400.0, 640.0),
         (340.0, 420.0),
         Some(format!("window.__MATCH__ = {target};")),
@@ -596,7 +600,11 @@ async fn open_notes(app: AppHandle, since: String) -> Result<(), String> {
         &app,
         NOTES,
         "notes.html",
-        "Sports Counter — Notes de mise à jour",
+        if english() {
+            "Sports Counter — Release notes"
+        } else {
+            "Sports Counter — Notes de mise à jour"
+        },
         (440.0, 500.0),
         (360.0, 360.0),
         Some(format!("window.__NOTES__ = {opts};")),
@@ -611,7 +619,11 @@ async fn open_settings(app: AppHandle) -> Result<(), String> {
         &app,
         SETTINGS,
         "settings.html",
-        "Sports Counter — Réglages",
+        if english() {
+            "Sports Counter — Settings"
+        } else {
+            "Sports Counter — Réglages"
+        },
         (780.0, 540.0),
         (660.0, 440.0),
         None,
@@ -2221,12 +2233,52 @@ fn refresh_tray_icon(app: &AppHandle) {
     }
 }
 
-fn build_tray(app: &AppHandle) -> tauri::Result<()> {
-    let toggle = MenuItem::with_id(app, "toggle", "Afficher / masquer", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Réglages…", true, None::<&str>)?;
+/* ---------- Langue ---------- */
+
+/// App en anglais (dite par les pages au démarrage, d'après les réglages).
+static ENGLISH: AtomicBool = AtomicBool::new(false);
+
+fn english() -> bool {
+    ENGLISH.load(Ordering::Relaxed)
+}
+
+/// Menu de l'icône dans la langue de l'app.
+fn tray_menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let en = english();
+    let label = |fr: &'static str, en_text: &'static str| if en { en_text } else { fr };
+    let toggle = MenuItem::with_id(
+        app,
+        "toggle",
+        label("Afficher / masquer", "Show / hide"),
+        true,
+        None::<&str>,
+    )?;
+    let settings = MenuItem::with_id(
+        app,
+        "settings",
+        label("Réglages…", "Settings…"),
+        true,
+        None::<&str>,
+    )?;
     let sep = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Quitter", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&toggle, &settings, &sep, &quit])?;
+    let quit = MenuItem::with_id(app, "quit", label("Quitter", "Quit"), true, None::<&str>)?;
+    Menu::with_items(app, &[&toggle, &settings, &sep, &quit])
+}
+
+/// Langue choisie : « fr » ou « en ». Le menu de l'icône la suit tout de suite.
+#[tauri::command]
+fn set_language(app: AppHandle, lang: String) {
+    let en = lang == "en";
+    if ENGLISH.swap(en, Ordering::Relaxed) == en {
+        return;
+    }
+    if let (Some(tray), Ok(menu)) = (app.tray_by_id("tray"), tray_menu(&app)) {
+        let _ = tray.set_menu(Some(menu));
+    }
+}
+
+fn build_tray(app: &AppHandle) -> tauri::Result<()> {
+    let menu = tray_menu(app)?;
 
     TrayIconBuilder::with_id("tray")
         .icon(tray_icon(app))
@@ -2328,7 +2380,8 @@ pub fn run() {
             save_wallpaper_photo,
             set_wallpaper_spots,
             set_hide_on_desktop,
-            set_ticker
+            set_ticker,
+            set_language
         ])
         .manage(PendingUpdate(Mutex::new(None)))
         .setup(move |app| {

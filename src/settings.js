@@ -18,6 +18,7 @@ import { SOUNDS, soundFor, playSound } from './lib/sound.js';
 import { initSheet, openTeamSheet, openPlayerSheet } from './sheet.js';
 import { applyGlass, glassMode } from './lib/glass.js';
 import { isMac, WINDOWS_ONLY_MODES } from './lib/platform.js';
+import { LOCALE, LANG, isEn, langSetting, resolveLang, DEC } from './lib/i18n.js';
 
 const IS_DEMO = new URLSearchParams(location.search).has('demo');
 const inTauri = () => !!window.__TAURI__;
@@ -757,6 +758,16 @@ function bindOptions() {
     savePrefs(prefs);
   });
   bindSwitch('optTranslate', 'translate');
+  // Langue : toutes les fenêtres se redessinent dans la nouvelle (i18n.js).
+  const lang = document.getElementById('optLang');
+  lang.value = langSetting();
+  lang.addEventListener('change', () => {
+    if (lang.value === 'auto') delete prefs.lang; else prefs.lang = lang.value;
+    savePrefs(prefs);
+    if (resolveLang() !== LANG) location.reload();
+  });
+  // En anglais, ESPN l'est déjà : rien à traduire.
+  if (isEn) { const r = document.getElementById('optTranslate')?.closest('.pref'); if (r) r.hidden = true; }
   bindSwitch('optDigest', 'morningDigest');
   bindSwitch('optPenalties', 'notifyPenalties');
   bindSwitch('optClose', 'notifyClose');
@@ -778,7 +789,7 @@ function bindOptions() {
   const memMsg = document.getElementById('memMsg');
   const showMem = () => {
     const kb = Math.round((storageSize() * 2) / 1024); // 2 octets par caractère
-    memMsg.textContent = `${kb < 1024 ? `${kb} ko` : `${(kb / 1024).toFixed(1).replace('.', ',')} Mo`} gardés sur le disque (scores, équipes, logos, photos). Tes réglages ne sont pas touchés.`;
+    memMsg.textContent = `${kb < 1024 ? `${kb} ko` : `${(kb / 1024).toFixed(1).replace('.', DEC)} Mo`} gardés sur le disque (scores, équipes, logos, photos). Tes réglages ne sont pas touchés.`;
   };
   showMem();
   document.getElementById('btnClearCache').addEventListener('click', () => {
@@ -1062,7 +1073,7 @@ const isFavPlayer = (p) => (prefs.favPlayers ?? []).some((f) => (f.id && f.id ==
 /* ---------- Fiche de tes joueurs : saison et derniers matchs ---------- */
 
 const overviews = new Map(); // « ligue:joueur » -> fiche | null (en chargement) | Error
-const GAME_DAY = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short' });
+const GAME_DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
 
 function renderPlayerCards() {
   const box = document.getElementById('favPlayerCards');
@@ -1152,7 +1163,7 @@ async function fillPlayerTeams() {
     teamsList = playerLeague === 'nhl' ? NHL_TEAMS : IS_DEMO ? DEMO_TEAMS : await fetchTeams(playerLeague);
   } catch { /* la recherche dans toute la ligue affichera l'erreur */ }
   const mine = prefs.favorites.filter((k) => k.startsWith(`${playerLeague}:`)).map((k) => k.split(':')[1]);
-  const sorted = [...teamsList].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const sorted = [...teamsList].sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   select.innerHTML = [
     `<option value="all">🔎 Toute la ${league?.label ?? 'ligue'}</option>`,
     ...sorted.filter((t) => mine.includes(t.id)).map((t) => `<option value="${t.id}">★ ${t.name}</option>`),
@@ -1397,7 +1408,7 @@ function teamStandingsHtml(leagueId, groups) {
 
 /* ---------- Séries éliminatoires : le tableau ---------- */
 
-const SERIES_DATE = new Intl.DateTimeFormat('fr-CA', { weekday: 'short', day: 'numeric', month: 'short' });
+const SERIES_DATE = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 
 async function loadBracket(leagueId) {
   el.standings.innerHTML = '<div class="state">Chargement des séries…</div>';
@@ -1596,7 +1607,7 @@ async function loadCalendar(force, keepDay = null) {
   first.setDate(first.getDate() - calPast);
   const back = calPast + 1;
   const end = Date.now() + CAL_AHEAD * DAY_MS;
-  document.getElementById('calRange').textContent = `du ${first.toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })} au ${new Date(end).toLocaleDateString('fr-CA', { day: 'numeric', month: 'long' })}`;
+  document.getElementById('calRange').textContent = `du ${first.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })} au ${new Date(end).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}`;
   if (force || !el.calendar.innerHTML) el.calendar.innerHTML = '<div class="state">Chargement du calendrier…</div>';
 
   // « Toute la LNH », « Toute la NBA »… : tous les matchs d'une ligue.

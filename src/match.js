@@ -14,10 +14,11 @@ import { MEDALS, esc, ordinal, rank as rankText, formIcons, formTitle } from './
 import { translated, translateAll, autoFr, TRANSLATED_EVENT } from './lib/translate.js';
 import { faceHtml, bindFaces } from './lib/face.js';
 import './lib/glass.js';
+import { LOCALE, isEn, DEC } from './lib/i18n.js';
 
 const REFRESH_LIVE_MS = 20_000;
 const REFRESH_IDLE_MS = 300_000;
-const DAY_FMT = new Intl.DateTimeFormat('fr-CA', { weekday: 'long' });
+const DAY_FMT = new Intl.DateTimeFormat(LOCALE, { weekday: 'long' });
 
 const inTauri = () => !!window.__TAURI__;
 const params = new URLSearchParams(location.search);
@@ -103,7 +104,7 @@ function channelsHtml(g) {
   return `<div class="tv" title="Où regarder le match"><span aria-hidden="true">📺</span>${esc(g.broadcasts.join(' · '))}</div>`;
 }
 
-const H2H_DAY = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short' });
+const H2H_DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
 
 /** Face-à-face de la saison : bilan, puis chaque rencontre. */
 function h2hHtml(g) {
@@ -439,7 +440,7 @@ function recordTip(g) {
 function injuriesHtml(g) {
   const list = g.injuries ?? [];
   if (!list.length) return '';
-  const DAY = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'short' });
+  const DAY = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' });
   return [g.away, g.home].map((t) => {
     const team = list.find((x) => x.teamId === String(t.id));
     if (!team) return '';
@@ -545,7 +546,7 @@ function lineupHtml(g) {
 function linesSource(lines) {
   if (lines.source === 'game' && lines.current) return 'Trios de ce match, d\'après le temps de glace de chaque joueur.';
   if (lines.source === 'game') {
-    const when = lines.date ? new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long' }).format(new Date(lines.date)) : '';
+    const when = lines.date ? new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' }).format(new Date(lines.date)) : '';
     return `Trios estimés d'après le temps de glace du dernier match${when ? ` (${when}${lines.opp ? ` contre ${esc(lines.opp)}` : ''})` : ''}. L'entraîneur peut les changer.`;
   }
   return 'Selon la grille de profondeur d\'ESPN, vérifiée avec l\'effectif actuel. L\'entraîneur peut changer ses trios pendant le match.';
@@ -590,9 +591,9 @@ function boxHtml(g) {
   const switcher = `<div class="teamseg">${sides.map((t) => `
     <button type="button" data-box-team="${esc(t.id)}" class="${String(t.id) === pick.teamId ? 'teamseg--on' : ''}">${crestHtml(t, 'crest-xs')}${esc(t.name)}</button>`).join('')}</div>`;
   const groups = pick.groups.map((grp) => `<section class="card">
-    ${grp.name ? `<h2>${esc(grp.name)}</h2>` : ''}
+    ${grp.name ? `<h2>${esc(isEn ? FOOTBALL_EN[grp.name] ?? grp.name : grp.name)}</h2>` : ''}
     <div class="box__scroll"><table class="box">
-      <thead><tr><th class="box__name">Joueur</th>${grp.cols.map((c) => `<th title="${esc(autoFr(c.tip))}">${esc(c.label)}</th>`).join('')}</tr></thead>
+      <thead><tr><th class="box__name">Joueur</th>${grp.cols.map((c) => `<th title="${esc(autoFr(c.tip))}">${esc(isEn ? c.abbr ?? c.label : c.label)}</th>`).join('')}</tr></thead>
       <tbody>${grp.players.map((p) => {
         const star = isStar(p.name);
         return `<tr class="${star ? 'box--fav' : ''}">
@@ -603,6 +604,9 @@ function boxHtml(g) {
     </table></div></section>`).join('');
   return `${switcher}${groups}<p class="hint">Survole une colonne pour voir ce qu'elle veut dire.</p>`;
 }
+
+// Groupes du football : « Passes » et « Course » y veulent dire autre chose.
+const FOOTBALL_EN = { Passes: 'Passing', Course: 'Rushing' };
 
 /** Nom complet d'une période, pour les intertitres de l'onglet « Jeux ». */
 function periodName(g, p) {
@@ -853,8 +857,8 @@ async function loadExtras(session) {
   repaint();
 }
 
-const oneDecimal = (v) => (Number.isFinite(Number(v)) ? String(Math.round(Number(v) * 10) / 10).replace('.', ',') : '');
-const CLOCK = new Intl.DateTimeFormat('fr-CA', { hour: 'numeric', minute: '2-digit' });
+const oneDecimal = (v) => (Number.isFinite(Number(v)) ? String(Math.round(Number(v) * 10) / 10).replace('.', DEC) : '');
+const CLOCK = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
 
 function weatherHtml(w) {
   const parts = [
@@ -979,7 +983,7 @@ function golfHtml(g) {
   }
   if (g.teamEvent) {
     const rows = g.players.map((t) => `<li><span class="pos">${t.winner ? '🏆' : ''}</span>${faceHtml(t, 'face')}
-      <span class="drv"><b>${esc(t.name)}</b></span><span class="gap golf__score">${esc(String(t.score).replace('.', ','))} pts</span></li>`).join('');
+      <span class="drv"><b>${esc(t.name)}</b></span><span class="gap golf__score">${esc(String(t.score).replace('.', DEC))} pts</span></li>`).join('');
     return hero + section('Pointage des équipes', `<ol class="grid">${rows}</ol>`);
   }
   const thru = (p) => (g.state !== 'in' || !p.thru ? '' : /^\d+$/.test(p.thru) ? `${p.thru} trous` : p.thru === 'F' ? 'Ronde finie' : p.thru);

@@ -1,7 +1,8 @@
 // Écran « Notes de mise à jour » : ouvert une fois après une mise à jour,
 // ou à la demande depuis les réglages (clic sur le numéro de version).
 // Une version à la fois ; « ← » revient aux versions précédentes.
-import { notesSince, CHANGELOG, compareVersions } from './lib/changelog.js';
+import { notesSince, CHANGELOG, CHANGELOG_EN, compareVersions, notesFor } from './lib/changelog.js';
+import { isEn } from './lib/i18n.js';
 import { esc } from './lib/format.js';
 import './lib/glass.js';
 
@@ -30,7 +31,8 @@ function show(i) {
   el.main.innerHTML = `
     <section class="rel">
       <h1>Notes de mise à jour <span class="ver">(${esc(v)})</span>${fresh.has(v) ? '<span class="new">Nouveau</span>' : ''}</h1>
-      <ul>${CHANGELOG[v].map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+      <ul>${notesFor(v, isEn).map((p) => `<li data-no-tr>${esc(p)}</li>`).join('')}</ul>
+      ${isEn && !CHANGELOG_EN[v] ? '<p class="empty">(notes in French)</p>' : ''}
     </section>`;
   // « ← » : version plus ancienne ; « → » : plus récente.
   const older = versions[index + 1];

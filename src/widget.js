@@ -15,6 +15,7 @@ import { buildModel, modelKey, renderWallpaper, saveModel, wallpaperColors, wall
 import { soundFor } from './lib/sound.js';
 import { inQuietHours, holdToast, heldToasts, clearHeld, quietSummary } from './lib/quiet.js';
 import './lib/glass.js';
+import { LOCALE, DEC } from './lib/i18n.js';
 
 const REFRESH_LIVE_MS = 10_000;   // un match est en cours
 const REFRESH_IDLE_MS = 300_000;  // aucun match en cours
@@ -115,7 +116,7 @@ const photo = (d) => (d?.photo ? `<img class="face" src="${attr(d.photo)}" alt="
  * Top 3 d'une séance, médailles à l'appui. Le pilote favori est mis en
  * évidence ; s'il n'est pas sur le podium, sa position s'ajoute dessous.
  */
-const CAP_DAY = new Intl.DateTimeFormat('fr-CA', { weekday: 'short', day: 'numeric' });
+const CAP_DAY = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric' });
 
 /** Ce que montre le podium : « 🏁 Résultat de la course · sam. 26 sept. »… */
 function sessionCaption(g) {
@@ -343,7 +344,7 @@ function golfBoard(game) {
   // Épreuve par équipes : « USA 10,5 – 7,5 International ».
   if (game.teamEvent && game.state !== 'pre') {
     const [a, b] = game.players;
-    const pts = (t) => String(t?.score ?? '').replace('.', ',');
+    const pts = (t) => String(t?.score ?? '').replace('.', DEC);
     return a && b ? `<div class="golf__teams"><b class="${a.winner ? 'win' : ''}">${a.name}</b><span>${pts(a)} – ${pts(b)}</span><b class="${b.winner ? 'win' : ''}">${b.name}</b></div>` : '';
   }
   const favs = prefs.favGolfers ?? [];

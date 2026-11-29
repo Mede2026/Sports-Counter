@@ -8,6 +8,8 @@
 // victoire…) passent par autoFr : traduits en arrière-plan, puis l'évènement
 // « sports-counter:translated » demande à la fenêtre de se redessiner.
 
+import { isEn } from './i18n.js';
+
 const CACHE_KEY = 'sports-counter.translations.v1';
 const CACHE_MAX = 3000;
 // Textes par demande au relais Rust (qui en refuse plus de 300).
@@ -35,11 +37,13 @@ function saveCache() {
 
 /** Traduction déjà connue, sinon le texte d'origine. */
 export function translated(text) {
+  if (isEn) return text; // app en anglais : ESPN l'est déjà
   return loadCache().get(text) ?? text;
 }
 
 /** Traduction automatique activée dans les réglages (oui par défaut). */
 function enabled() {
+  if (isEn) return false;
   try {
     return JSON.parse(localStorage.getItem('sports-counter.prefs.v1') ?? '{}')?.translate !== false;
   } catch {
@@ -97,6 +101,7 @@ async function deviceTranslator() {
  * texte a été traduit (l'appelant redessine alors).
  */
 export async function translateAll(texts) {
+  if (isEn) return false;
   const known = loadCache();
   const todo = [...new Set(texts.filter((t) => t && /[a-z]/i.test(t) && !known.has(t)))];
   if (!todo.length) return false;

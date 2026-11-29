@@ -4,6 +4,7 @@
 // Ce qui reste inconnu part à Google Traduction (autoFr).
 // Au baseball, « Haut de la 4e » sous-entend « manche », comme à la radio.
 import { autoFr } from './translate.js';
+import { isEn } from './i18n.js';
 
 const ord = (n) => (Number(n) === 1 ? '1re' : `${n}e`);   // manche, demie, période
 const ordM = (n) => (Number(n) === 1 ? '1er' : `${n}e`);  // quart
@@ -44,6 +45,7 @@ const EXACT = {
  */
 export function statusFr(text) {
   const raw = String(text ?? '').trim();
+  if (isEn) return raw;
   if (!raw) return raw;
   const low = raw.toLowerCase();
   if (EXACT[low]) return EXACT[low];
@@ -98,6 +100,7 @@ const WEIGHTS = [
 /** Catégorie de poids : « Women's Flyweight » → « Poids mouches (femmes) ». */
 export function weightFr(text) {
   const raw = String(text ?? '').trim();
+  if (isEn) return raw;
   const hit = WEIGHTS.find(([re]) => re.test(raw));
   if (!hit) return autoFr(raw);
   return /women/i.test(raw) ? `${hit[1]} (femmes)` : hit[1];
@@ -118,12 +121,14 @@ const RESULTS = [
 /** Méthode de victoire : « Decision - Unanimous » → « Décision unanime ». */
 export function resultFr(text) {
   const raw = String(text ?? '').trim();
+  if (isEn) return raw;
   return RESULTS.find(([re]) => re.test(raw))?.[1] ?? autoFr(raw);
 }
 
 /** Partie de la soirée : « Main Card » → « Carte principale ». */
 export function segmentFr(text) {
   const raw = String(text ?? '').trim();
+  if (isEn) return raw;
   if (/early prelim/i.test(raw)) return 'Préliminaires hâtifs';
   if (/prelim/i.test(raw)) return 'Préliminaires';
   if (/main/i.test(raw)) return 'Carte principale';
@@ -146,6 +151,7 @@ const ROUNDS_FR = [
 /** Tour d'un tournoi : « Quarterfinal » → « Quart de finale ». */
 export function roundFr(text) {
   const raw = String(text ?? '').trim();
+  if (isEn) return raw;
   if (!raw) return '';
   return ROUNDS_FR.find(([re]) => re.test(raw))?.[1] ?? autoFr(raw);
 }
@@ -153,6 +159,7 @@ export function roundFr(text) {
 /** Tableau : « Men's Singles » → « Simple messieurs ». */
 export function drawFr(text) {
   const raw = String(text ?? '').trim();
+  if (isEn) return raw;
   const who = /women|ladies/i.test(raw) ? 'dames' : /men|gentlemen/i.test(raw) ? 'messieurs' : '';
   const what = /double/i.test(raw) ? 'Double' : /single/i.test(raw) ? 'Simple' : '';
   return what ? `${what}${who ? ` ${who}` : ''}` : raw;

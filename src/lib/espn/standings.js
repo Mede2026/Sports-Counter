@@ -6,6 +6,7 @@ import { autoFr } from '../translate.js';
 import { boardQuery, driverPhoto, getJson } from './core.js';
 import { fillLogos } from './logos.js';
 import { normalizeCompetitor, sameDriver } from './scoreboard.js';
+import { LOCALE } from '../i18n.js';
 
 export const GROUP_FR = [
   [/eastern/i, "Association de l'Est"], [/western/i, "Association de l'Ouest"],
@@ -78,7 +79,7 @@ export async function fetchStandingsTable(leagueId) {
     if (entries?.length) {
       const preseason = boardPre || isPreseason(node.standings);
       const ranked = preseason
-        ? [...entries].sort((a, b) => String(a?.team?.displayName ?? '').localeCompare(String(b?.team?.displayName ?? ''), 'fr'))
+        ? [...entries].sort((a, b) => String(a?.team?.displayName ?? '').localeCompare(String(b?.team?.displayName ?? ''), LOCALE))
         : rankEntries(entries);
       const rows = ranked.map((e, i) => {
         const t = e?.team ?? {};

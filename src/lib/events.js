@@ -5,6 +5,7 @@ import { F1_LOGO } from './f1-logo.js';
 import { sameDriver } from './api.js';
 import { MEDALS, rank as place, ordinal } from './format.js';
 import { LEAGUES_BY_ID, sportOf } from './leagues.js';
+import { isEn } from './i18n.js';
 
 // Ligues où chaque point mérite une notification. Au basket, le score change
 // toutes les vingt secondes : on s'en tient au début et à la fin du match.
@@ -25,8 +26,9 @@ const num = (s) => {
 // Canadiens », « Victoire des Alouettes ». Ailleurs (clubs de soccer, pays,
 // universités), « des » sonne faux : « But pour CF Montréal ».
 const NICKNAMES = new Set(['nhl', 'nba', 'wnba', 'nfl', 'cfl', 'mlb']);
-export const ofTeam = (leagueId, name) => (NICKNAMES.has(leagueId) ? `des ${name}` : `pour ${name}`);
-const theTeam = (leagueId, name) => (NICKNAMES.has(leagueId) ? `Les ${name}` : name);
+// En anglais, le nom seul : le dictionnaire place l'équipe (« {} goal! »).
+export const ofTeam = (leagueId, name) => (isEn ? name : NICKNAMES.has(leagueId) ? `des ${name}` : `pour ${name}`);
+const theTeam = (leagueId, name) => (isEn ? name : NICKNAMES.has(leagueId) ? `Les ${name}` : name);
 const teamIs = (leagueId, name, plural, single) => (NICKNAMES.has(leagueId) ? plural : single);
 
 const scoreLine = (g) => `${g.away.abbr} ${g.away.score} – ${g.home.score} ${g.home.abbr}`;
@@ -541,7 +543,7 @@ export function closeGameAlert(g) {
   if (sport === 'hockey' && p === 3 && left !== null && left <= 5 && diff <= 1) when = `${g.clock} à jouer en 3e période`;
   else if (sport === 'basketball' && p >= 4 && left !== null && left <= 3 && diff <= 5) when = `${g.clock} à jouer`;
   else if (sport === 'football' && p === 4 && left !== null && left <= 5 && diff <= 8) when = `${g.clock} à jouer au 4e quart`;
-  else if (sport === 'baseball' && p >= 9 && diff <= 1) when = `${p}e manche`;
+  else if (sport === 'baseball' && p >= 9 && diff <= 1) when = isEn ? `Inning ${p}` : `${p}e manche`;
   else if (sport === 'soccer') {
     const minute = Number(/^(\d+)/.exec(String(g.clock ?? ''))?.[1]);
     if (minute >= 80 && diff <= 1) when = `${g.clock}`;

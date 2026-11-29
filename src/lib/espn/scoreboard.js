@@ -10,6 +10,7 @@ import { diskCache } from '../cache.js';
 import { autoFr } from '../translate.js';
 import { SHOT_STATS, assistNames, athletePhoto, boardQuery, byName, driverPhoto, getJson, headshotUrl, isScoring, readTeamsCache, safe, scoreText, scorerName, sportOfLeague, statOf, teamsFromCore, teamsFromDirectory, toTeam, writeTeamsCache, ymd } from './core.js';
 import { fillGameLogos, fillLogos, logoError } from './logos.js';
+import { isEn } from '../i18n.js';
 // Ski, biathlon, marathons, volleyball de la FIVB (races.js) et LCF (cfl.js) :
 // chargés seulement quand une de ces ligues est demandée.
 const fetchRaceBoard = async (...a) => (await import('../races.js')).fetchRaceBoard(...a);
@@ -874,6 +875,7 @@ export const PITCH_ABBR = { IP: 'ML', H: 'CS', R: 'P', ER: 'PM', BB: 'BB', K: 'R
 
 /** « 5.0 IP, 3 H, 1 ER, 7 K » -> « 5.0 ML, 3 CS, 1 PM, 7 RB ». Frappeur : « 1-2, HR » -> « 1 en 2, CC ». */
 export function baseballLineFr(summary) {
+  if (isEn) return String(summary ?? '');
   return String(summary ?? '')
     .split(',')
     .map((part) => part.trim())

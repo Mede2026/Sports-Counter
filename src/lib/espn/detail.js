@@ -4,6 +4,7 @@ import { LEAGUES_BY_ID } from '../leagues.js';
 import { statusFr } from '../status-fr.js';
 import { diskCache } from '../cache.js';
 import { autoFr } from '../translate.js';
+import { isEn } from '../i18n.js';
 import { athletePhoto, corePath, getCore, getJson, getWeb, isScoring, playOf, safe, scoreText, scorerName, sportOfLeague, statOf } from './core.js';
 import { fetchAthlete, fetchRoster, leaderSeasons } from './people.js';
 import { baseballSituation, broadcastsOf, fetchDay, fetchTeamGames, hockeyStatus, liveClock, normalizeCompetitor, pickLink, seriesInfo } from './scoreboard.js';
@@ -368,6 +369,8 @@ export const SOCCER_COLS = [
   ['shotsOnTarget', 'TC', 'Tirs cadrés'], ['foulsCommitted', 'F', 'Fautes commises'],
   ['yellowCards', '🟨', 'Cartons jaunes'], ['redCards', '🟥', 'Cartons rouges'], ['saves', 'ARR', 'Arrêts'],
 ];
+// Abréviations anglaises (app en anglais) des colonnes du soccer.
+const SOCCER_EN = { totalGoals: 'G', goalAssists: 'A', totalShots: 'SH', shotsOnTarget: 'SOT', foulsCommitted: 'FC', saves: 'SV' };
 
 export function boxPlayer(x) {
   const a = x?.athlete ?? {};
@@ -400,7 +403,7 @@ export function boxScore(data, sport) {
         const keep = labels.map((l, i) => [l, i]).filter(([l]) => map[String(l).toUpperCase()] !== null);
         return {
           name: BOX_GROUPS.find(([re]) => re.test(`${grp?.name ?? ''} ${grp?.type ?? ''}`))?.[1] ?? '',
-          cols: keep.map(([l, i]) => ({ label: map[String(l).toUpperCase()] ?? l, tip: grp?.descriptions?.[i] ?? '' })),
+          cols: keep.map(([l, i]) => ({ label: map[String(l).toUpperCase()] ?? l, abbr: String(l), tip: grp?.descriptions?.[i] ?? '' })),
           players: (grp?.athletes ?? [])
             .filter((x) => x?.athlete && (x.stats ?? []).length && x.didNotPlay !== true)
             .map((x) => ({ ...boxPlayer(x), stats: keep.map(([, i]) => String(x.stats[i] ?? '')) })),
@@ -416,7 +419,7 @@ export function boxScore(data, sport) {
     const cols = SOCCER_COLS.filter(([name]) => roster.some((x) => statsOf(x).has(name)));
     const group = (name, list) => ({
       name,
-      cols: cols.map(([, label, tip]) => ({ label, tip })),
+      cols: cols.map(([n, label, tip]) => ({ label, tip, abbr: SOCCER_EN[n] ?? label })),
       players: list.map((x) => {
         const st = statsOf(x);
         return { ...boxPlayer(x), stats: cols.map(([n]) => st.get(n) ?? '') };
@@ -543,7 +546,7 @@ export function gameLeaders(data, homeId, awayId, leagueId) {
   const names = [...new Set([...home, ...away].map((c) => c?.name).filter(Boolean))];
   return names
     .map((name) => ({
-      label: LEADER_FR[name] ?? autoFr([...home, ...away].find((c) => c?.name === name)?.displayName ?? name),
+      label: isEn ? ([...home, ...away].find((c) => c?.name === name)?.displayName ?? name) : LEADER_FR[name] ?? autoFr([...home, ...away].find((c) => c?.name === name)?.displayName ?? name),
       home: best(home, name),
       away: best(away, name),
     }))
@@ -657,7 +660,7 @@ export const STAT_FR = {
   MIN: 'MIN', REB: 'REB', AST: 'PD', STL: 'INT', BLK: 'CT', 'FG%': '%TIRS', '3P%': '%3PTS', 'FT%': '%LF',
   YDS: 'VG', TD: 'TC', INT: 'INT', REC: 'RÉC', CMP: 'RÉU', ATT: 'ESS', CAR: 'PORT', TGTS: 'CIB',
 };
-export const statFr = (label) => STAT_FR[String(label).toUpperCase()] ?? STAT_FR[label] ?? label;
+export const statFr = (label) => isEn ? label : STAT_FR[String(label).toUpperCase()] ?? STAT_FR[label] ?? label;
 
 /**
  * Fiche d'un joueur : { season: [{ label, value }], games: [{ date, opp,

@@ -4,6 +4,7 @@ import { LEAGUES_BY_ID } from '../leagues.js';
 import { NHL_TEAMS } from '../teams-nhl.js';
 import { diskCache } from '../cache.js';
 import { autoFr } from '../translate.js';
+import { isEn, LOCALE } from '../i18n.js';
 import { TEAMS_TTL, athletePhoto, boardQuery, corePath, getCore, getJson, getWeb, ymd } from './core.js';
 import { LEADER_FR } from './detail.js';
 import { fetchTeams, fightOf, golferOf, normalizeTennis, toDriver } from './scoreboard.js';
@@ -42,7 +43,7 @@ export const LEADER_FR_TEXT = {
   era: 'Moyenne de points mérités', strikeouts: 'Retraits au bâton',
 };
 
-export const leaderLabel = (c) => LEADER_FR[c?.name]
+export const leaderLabel = (c) => (isEn ? c?.displayName ?? c?.name ?? '' : null) ?? LEADER_FR[c?.name]
   ?? LEADER_FR_TEXT[String(c?.displayName ?? '').toLowerCase()]
   ?? LEADER_FR_TEXT[String(c?.name ?? '').toLowerCase()]
   ?? autoFr(c?.displayName ?? c?.name ?? '');
@@ -162,7 +163,7 @@ const POS_FR = [
 ];
 export const positionFr = (name) => POS_FR.find(([re]) => re.test(String(name ?? '').trim()))?.[1] ?? autoFr(name ?? '');
 
-const BIRTH_FMT = new Intl.DateTimeFormat('fr-CA', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const BIRTH_FMT = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** « 2019: Rd 1, Pk 15 (MTL) » -> « 2019, 1re ronde, 15e choix (MTL) ». */
 export function draftFr(raw) {
@@ -276,7 +277,7 @@ export async function fetchFighters() {
     else lastErr = r.reason;
   }
   if (!found.size) throw lastErr ?? new Error('aucun combattant trouvé');
-  const fighters = [...found.values()].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  const fighters = [...found.values()].sort((a, b) => a.name.localeCompare(b.name, LOCALE));
   fightersCache.set('ufc', fighters);
   return fighters;
 }
@@ -318,7 +319,7 @@ export async function fetchTennisPlayers(leagueId) {
     else lastErr = r.reason;
   }
   if (!found.size) throw lastErr ?? new Error('aucun joueur trouvé');
-  const players = [...found.values()].sort((x, y) => x.name.localeCompare(y.name, 'fr'));
+  const players = [...found.values()].sort((x, y) => x.name.localeCompare(y.name, LOCALE));
   tennisCache.set(leagueId, players);
   return players;
 }
@@ -357,7 +358,7 @@ export async function fetchGolfers(leagueId) {
     else lastErr = r.reason;
   }
   if (!found.size) throw lastErr ?? new Error('aucun golfeur trouvé');
-  const golfers = [...found.values()].sort((x, y) => x.name.localeCompare(y.name, 'fr'));
+  const golfers = [...found.values()].sort((x, y) => x.name.localeCompare(y.name, LOCALE));
   golfersCache.set(leagueId, golfers);
   return golfers;
 }
@@ -402,7 +403,7 @@ export async function fetchDrivers() {
   sessions.sort((x, y) => y.rank - x.rank || y.date - x.date);
   const drivers = sessions[0].drivers
     .map(({ id, name, short, photo, team }) => ({ id, name, short, photo, team }))
-    .sort((x, y) => x.name.localeCompare(y.name, 'fr'));
+    .sort((x, y) => x.name.localeCompare(y.name, LOCALE));
   try { localStorage.setItem(DRIVERS_KEY, JSON.stringify({ at: Date.now(), drivers })); } catch { /* plein */ }
   return drivers;
 }
@@ -443,7 +444,7 @@ export async function fetchAllPlayers(leagueId, onProgress = () => {}) {
     onProgress(done, teams.length);
   }
   if (!all.length && lastErr) throw lastErr;
-  return all.sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return all.sort((a, b) => a.name.localeCompare(b.name, LOCALE));
 }
 
 export const fetchAllNhlPlayers = (onProgress) => fetchAllPlayers('nhl', onProgress);
@@ -498,5 +499,5 @@ export async function loadRoster(leagueId, teamId) {
       photo: athletePhoto(a, leagueId),
       teamId: String(teamId),
     }))
-    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+    .sort((a, b) => a.name.localeCompare(b.name, LOCALE));
 }

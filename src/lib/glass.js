@@ -9,6 +9,7 @@
 // Sur Mac, c'est macOS qui dessine le verre (Liquid Glass, posé par l'app
 // derrière chaque fenêtre) : toujours actif, sans fond d'écran à lire.
 import { isMac } from './platform.js';
+import './i18n.js'; // chaque page traduit ses textes (app en anglais)
 
 const KEY = 'sports-counter.prefs.v1';
 export const GLASS_MODES = ['blur', 'off'];

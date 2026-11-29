@@ -124,6 +124,8 @@ body {
 .panel { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 /* `display: flex` l'emporterait sur l'attribut `hidden`. */
 .panel[hidden] { display: none; }
+/* Lignes cachées (Mac, app en anglais) : leur display: flex l'emporterait. */
+.pref[hidden], .prefs__group[hidden] { display: none; }
 
 .toolbar {
   padding: 12px 16px;

@@ -113,6 +113,14 @@
     <div class="panel prefs" id="prefsView" hidden>
       <section class="prefs__group">
         <h2>Général</h2>
+        <div class="pref">
+          <span class="pref__txt"><b>Langue · Language</b><small>Langue de l’app.</small></span>
+          <select id="optLang">
+            <option value="auto">Automatique (langue de l’ordinateur)</option>
+            <option value="fr" data-no-tr>Français</option>
+            <option value="en" data-no-tr>English</option>
+          </select>
+        </div>
         <label class="pref">
           <span class="pref__txt"><b>Lancer avec Windows</b><small>L'app démarre avec l'ordinateur.</small></span>
           <input type="checkbox" class="switch" id="optAutostart" />
