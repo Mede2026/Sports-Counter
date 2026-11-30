@@ -36,6 +36,7 @@ tes pilotes et tes joueurs, et te prévient à chaque but.
 | 🏎️ **Formule 1** | Classement en direct, écarts, pneus, carte du circuit, télémétrie, direction de course et championnat. |
 | 📅 **Calendrier et classements** | Les 30 prochains jours de tes équipes, les classements, les meneurs et le tableau des séries. |
 | 🖼️ **Fond d'écran d'infos** | Sur Windows, tes matchs et tes classements peuvent devenir ton fond d'écran. |
+| 🧩 **Dans la barre des tâches** | Un widget pour [WidBar](https://apps.microsoft.com/detail/9PKLDNM83TP9) met ton match en direct dans la barre des tâches de Windows 11 ([`widbar/`](widbar/README.md)). |
 | 🍎 **Liquid Glass sur Mac** | Le verre de macOS 26 sur toutes les fenêtres ; l'app vit dans la barre des menus. |
 | 🇬🇧 **Français ou anglais** | Toute l'app, dans la langue de ton choix (ou celle de ton ordi). |
 
@@ -218,6 +219,7 @@ drivers and players, and tells you about every goal.
 | 🏎️ **Formula 1** | Live standings, gaps, tyres, track map, telemetry, race control and the championship. |
 | 📅 **Calendar and standings** | Your teams' next 30 days, standings, league leaders and the playoff bracket. |
 | 🖼️ **Info wallpaper** | On Windows, your games and standings can become your desktop wallpaper. |
+| 🧩 **In the taskbar** | A [WidBar](https://apps.microsoft.com/detail/9PKLDNM83TP9) widget puts your live game in the Windows 11 taskbar ([`widbar/`](widbar/README.md)). |
 | 🍎 **Liquid Glass on Mac** | macOS 26 glass on every window; the app lives in the menu bar. |
 | 🇫🇷 **English or French** | The whole app, in the language you choose (or your computer's). |
 

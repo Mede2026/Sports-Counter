@@ -15,7 +15,8 @@ import { buildModel, modelKey, renderWallpaper, saveModel, wallpaperColors, wall
 import { soundFor } from './lib/sound.js';
 import { inQuietHours, holdToast, heldToasts, clearHeld, quietSummary } from './lib/quiet.js';
 import './lib/glass.js';
-import { LOCALE, DEC } from './lib/i18n.js';
+import { LOCALE, DEC, tr, LANG } from './lib/i18n.js';
+import { isMac } from './lib/platform.js';
 
 const REFRESH_LIVE_MS = 10_000;   // un match est en cours
 const REFRESH_IDLE_MS = 300_000;  // aucun match en cours
@@ -1461,8 +1462,49 @@ function tickerSpeed() {
   track.style.setProperty('--tk-dur', `${Math.max(12, run.scrollWidth / 50)}s`);
 }
 
+/* ---------- Widget WidBar (barre des tâches de Windows) ---------- */
+
+let lastSnapshot = '';
+
+/** Équipe pour le widget WidBar : sigle, nom, pointage, logo. */
+const snapTeam = (t) => (t ? {
+  abbr: String(t.abbr ?? ''), name: tr(String(t.name ?? '')), score: String(t.score ?? ''),
+  logo: String(t.logo ?? ''), color: String(t.color ?? ''), winner: !!t.winner,
+} : null);
+
+/**
+ * Ce que le widget montre, écrit sur le disque pour le widget WidBar
+ * (dossier widbar/ du dépôt) : seulement quand ça change, et sur Windows.
+ */
+function publishSnapshot(games) {
+  if (!inTauri() || isMac) return;
+  const list = games.slice(0, 15).map((g) => {
+    const league = LEAGUES_BY_ID[g.leagueId];
+    const match = g.kind === 'match' && g.home && g.away;
+    const top = g.kind === 'tennis'
+      ? [`${g.a?.short || g.a?.name || ''} – ${g.b?.short || g.b?.name || ''}`]
+      : (g.top3 ?? []).map((d, i) => `${MEDALS[i + 1] ?? `${i + 1}.`} ${d.short || d.name || ''}`);
+    return {
+      id: String(g.id ?? ''), league: String(g.leagueId ?? ''), chip: league?.label ?? '', accent: league?.accent ?? '',
+      kind: match ? 'match' : String(g.kind ?? ''), state: g.state ?? 'pre', status: tr(tickerStatus(g)),
+      title: tr(String(g.title ?? '')), top, link: String(g.link ?? ''), fav: match && [g.home, g.away].some((t) => prefs.favorites.includes(`${g.leagueId}:${t.id}`)),
+      away: match ? snapTeam(g.away) : null, home: match ? snapTeam(g.home) : null,
+    };
+  });
+  const body = JSON.stringify({ lang: LANG, games: list });
+  if (body === lastSnapshot) return;
+  lastSnapshot = body;
+  const json = JSON.stringify({ updated: new Date().toISOString(), lang: LANG, games: list });
+  window.__TAURI__.core.invoke('write_widbar_snapshot', { json }).catch(() => { lastSnapshot = ''; });
+}
+
+// L'heure « mis à jour » du widget WidBar : réécrite au moins toutes les 5 min,
+// pour qu'il sache que l'app tourne toujours.
+setInterval(() => { lastSnapshot = ''; if (lastRender) publishSnapshot(lastRender[0] ?? []); }, 5 * 60 * 1000);
+
 function render(games, error, offline = false) {
   lastRender = [games, error, offline];
+  publishSnapshot(games);
   if (widgetUnused()) return; // redessiné dès qu'on change de mode (réglages)
   applyLook(); // le thème décide des logos, avant de construire les cartes
   const html = tickerOn() ? tickerHtml(games) : games.length ? games.map(gameCard).join('') : emptyHtml();

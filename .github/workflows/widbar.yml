@@ -1,0 +1,51 @@
+# Compile le widget WidBar (dossier widbar/) sur Windows et le dépose dans
+# les Artifacts : un dossier prêt à installer avec Installer.cmd.
+name: Widget WidBar
+
+on:
+  push:
+    paths:
+      - 'widbar/**'
+      - '.github/workflows/widbar.yml'
+  workflow_dispatch:
+
+jobs:
+  widbar:
+    name: Widget WidBar
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - uses: microsoft/setup-msbuild@v2
+
+      # Restaurer puis compiler en deux appels (voir la doc de WidBar).
+      - name: Restaurer
+        run: msbuild "widbar\SportsCounterWidget.Package\SportsCounterWidget.Package.wapproj" -t:Restore -p:Configuration=Release -p:Platform=x64
+
+      - name: Compiler
+        run: msbuild "widbar\SportsCounterWidget.Package\SportsCounterWidget.Package.wapproj" -t:Build -p:Configuration=Release -p:Platform=x64 -p:AppxPackageSigningEnabled=false -p:AppxBundle=Never -m
+
+      # Le paquet « déplié » (AppxManifest.xml et tout le reste) : Windows
+      # l'installe tel quel en mode développeur, sans certificat.
+      - name: Préparer le dossier à installer
+        shell: pwsh
+        run: |
+          $manifest = Get-ChildItem widbar\SportsCounterWidget.Package\bin -Recurse -Filter AppxManifest.xml |
+            Sort-Object { if ($_.DirectoryName -match 'AppX$') { 0 } else { 1 } } | Select-Object -First 1
+          if (-not $manifest) { throw "AppxManifest.xml introuvable" }
+          Write-Host "Paquet : $($manifest.DirectoryName)"
+          if (-not (Test-Path (Join-Path $manifest.DirectoryName 'Public\plugin.json'))) { throw "Public\plugin.json manque" }
+          $out = 'dist\Sports-Counter-WidBar'
+          New-Item -ItemType Directory -Force "$out\widget" | Out-Null
+          Copy-Item "$($manifest.DirectoryName)\*" "$out\widget" -Recurse
+          Copy-Item widbar\Installer.cmd, widbar\install.ps1, widbar\Desinstaller.cmd $out
+          Get-Content "$out\widget\Public\plugin.json"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sports-Counter-WidBar
+          path: dist/Sports-Counter-WidBar

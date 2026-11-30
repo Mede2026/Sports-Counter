@@ -2233,6 +2233,42 @@ fn refresh_tray_icon(app: &AppHandle) {
     }
 }
 
+/* ---------- Widget WidBar ---------- */
+
+/// Écrit ce que le widget montre dans %LOCALAPPDATA%\SportsCounter\widbar.json,
+/// pour le widget de la barre des tâches (WidBar, dossier widbar/ du dépôt).
+/// Le chemin de l'app y est ajouté : le widget s'en sert pour l'ouvrir.
+#[tauri::command]
+fn write_widbar_snapshot(app: AppHandle, json: String) -> Result<(), String> {
+    if json.len() > 256 * 1024 {
+        return Err("instantané trop gros".into());
+    }
+    let data: serde_json::Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+    let exe = std::env::current_exe()
+        .map(|p| p.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let out = serde_json::json!({ "exe": exe, "data": data });
+    let dir = app
+        .path()
+        .local_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("SportsCounter");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Écrit à côté puis remplace : le widget ne lit jamais un fichier à moitié écrit.
+    let tmp = dir.join("widbar.json.tmp");
+    std::fs::write(&tmp, out.to_string()).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, dir.join("widbar.json")).map_err(|e| e.to_string())
+}
+
+/// « --match <ligue> <match> » sur la ligne de commande (le widget WidBar
+/// relance l'app ainsi) : la ligue et le match à ouvrir.
+fn match_arg(args: &[String]) -> Option<(String, String)> {
+    let i = args.iter().position(|a| a == "--match")?;
+    let league = args.get(i + 1)?.clone();
+    let event = args.get(i + 2)?.clone();
+    (id_is_safe(&league) && id_is_safe(&event)).then_some((league, event))
+}
+
 /* ---------- Langue ---------- */
 
 /// App en anglais (dite par les pages au démarrage, d'après les réglages).
@@ -2317,7 +2353,15 @@ pub fn run() {
         // exemplaire : ça réaffiche le widget. C'est le moyen le plus simple de
         // le retrouver quand l'icône de la zone de notification est masquée par
         // Windows.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // Le widget WidBar demande un match : la fenêtre Match s'ouvre dessus.
+            if let Some((league, event)) = match_arg(&args) {
+                let app = app.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = open_match(app, league, event).await;
+                });
+                return;
+            }
             show_widget(app);
         }))
         .plugin(tauri_plugin_autostart::init(
@@ -2381,11 +2425,20 @@ pub fn run() {
             set_wallpaper_spots,
             set_hide_on_desktop,
             set_ticker,
-            set_language
+            set_language,
+            write_widbar_snapshot
         ])
         .manage(PendingUpdate(Mutex::new(None)))
         .setup(move |app| {
             let handle = app.handle().clone();
+
+            // Lancée par le widget WidBar sur un match : la fenêtre Match s'ouvre.
+            if let Some((league, event)) = match_arg(&std::env::args().collect::<Vec<_>>()) {
+                let h = handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    let _ = open_match(h, league, event).await;
+                });
+            }
 
             // Ancrage initial : on le pose une seule fois par utilisateur, via un
             // fichier témoin. Se fier à l'absence du fichier de position du

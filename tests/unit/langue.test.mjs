@@ -18,6 +18,8 @@ assert.equal(I.tr('Haut de la 4th manche'), 'Top of the 4th inning');
 assert.equal(I.tr('Tour 34 / 70'), 'Lap 34 / 70');
 // {n} : un nombre seulement (« Tour Championship » reste tel quel).
 assert.equal(I.tr('Tour Championship'), 'Tour Championship');
+assert.equal(I.tr('7:25 PM'), '7:25 PM'); // pas « ER » (points mérités)
+assert.equal(I.tr('6.0 ML'), '6.0 IP');
 // Un gabarit ne mange pas un « · » qu'il n'a pas.
 assert.equal(I.tr('07:42 · 2e période'), '07:42 · 2nd period');
 // Morceaux, émoji devant, plusieurs lignes.

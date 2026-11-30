@@ -47,7 +47,7 @@ for (const [fr, en] of Object.entries(EN)) {
   if (!/\{n?\}/.test(key)) { EXACT.set(key, en); continue; }
   // {n} : un nombre seulement ; {} : n'importe quoi, sans déborder sur un
   // séparateur (« · », « → ») que le gabarit n'a pas lui-même.
-  const re = new RegExp(`^${key.split(/(\{n?\})/).map((p) => (p === '{}' ? '(.*?)' : p === '{n}' ? '(\\d+)' : escRe(p))).join('')}$`, 's');
+  const re = new RegExp(`^${key.split(/(\{n?\})/).map((p) => (p === '{}' ? '(.*?)' : p === '{n}' ? '(\\d+(?:[.,]\\d+)?)' : escRe(p))).join('')}$`, 's');
   const seps = [' · ', ' → '].filter((s) => !key.includes(s));
   PATTERNS.push([re, en, key.length, seps]);
 }
