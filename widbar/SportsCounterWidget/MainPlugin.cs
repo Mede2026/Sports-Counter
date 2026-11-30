@@ -162,6 +162,18 @@ public sealed class MainPlugin :
 
     private void RenderPreview()
     {
+        try
+        {
+            RenderPreviewCore();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Aperçu : {ex}");
+        }
+    }
+
+    private void RenderPreviewCore()
+    {
         if (_preview is null)
         {
             return;
@@ -338,6 +350,19 @@ public sealed class MainPlugin :
 
     private void RenderFlyout()
     {
+        try
+        {
+            RenderFlyoutCore();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Panneau : {ex}");
+            _list?.Children.Add(new TextBlock { Text = ex.Message, TextWrapping = TextWrapping.Wrap, Opacity = 0.7 });
+        }
+    }
+
+    private void RenderFlyoutCore()
+    {
         if (_list is null || _flyoutTitle is null || _flyoutSub is null || _openButton is null)
         {
             return;
@@ -368,7 +393,14 @@ public sealed class MainPlugin :
 
         foreach (var g in data.Games)
         {
-            _list.Children.Add(GameRow(g));
+            try
+            {
+                _list.Children.Add(GameRow(g));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Match {g.Id} : {ex.Message}");
+            }
         }
     }
 

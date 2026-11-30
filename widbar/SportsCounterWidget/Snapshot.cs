@@ -143,7 +143,7 @@ public sealed class Texts
     public string NoGamesLong => En ? "No followed games right now." : "Aucun match suivi pour le moment.";
     public string OpenApp => En ? "Open Sports Counter" : "Ouvrir Sports Counter";
     public string Live(int n) => En ? $"{n} live" : $"{n} en direct";
-    public string Updated(DateTimeOffset t) => En ? $"Updated at {t.LocalDateTime:h:mm tt}" : $"Mis à jour à {t.LocalDateTime:H} h {t.LocalDateTime:mm}";
+    public string Updated(DateTimeOffset t) => En ? $"Updated at {t.LocalDateTime.ToString("h:mm tt", CultureInfo.InvariantCulture)}" : $"Mis à jour à {t.LocalDateTime.ToString("H' h 'mm", CultureInfo.InvariantCulture)}";
     public string Stale => En ? "Sports Counter isn't running" : "Sports Counter n'est pas ouvert";
     public string LiveOnly => En ? "Only live games in the taskbar (when there are some)" : "Seulement les matchs en direct dans la barre (quand il y en a)";
     public string Rotate => En ? "Switch game every" : "Changer de match toutes les";
