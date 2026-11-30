@@ -34,6 +34,12 @@ if (-not (Test-Path (Join-Path $src 'AppxManifest.xml'))) {
     throw "Dossier « widget » introuvable à côté de ce script."
 }
 
+# Le Windows App Runtime et les VCLibs (fournis par Microsoft, d'habitude déjà
+# là avec WidBar) : installés s'ils manquent, sans erreur s'ils y sont déjà.
+Get-ChildItem (Join-Path $PSScriptRoot 'dependances') -Filter *.*x -ErrorAction SilentlyContinue | ForEach-Object {
+    try { Add-AppxPackage -Path $_.FullName -ErrorAction Stop } catch { }
+}
+
 # Le paquet doit rester à sa place : on le copie dans un dossier fixe.
 if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
 Copy-Item $src $dest -Recurse

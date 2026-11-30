@@ -34,16 +34,26 @@ jobs:
       - name: Préparer le dossier à installer
         shell: pwsh
         run: |
-          $manifest = Get-ChildItem widbar\SportsCounterWidget.Package\bin -Recurse -Filter AppxManifest.xml |
-            Sort-Object { if ($_.DirectoryName -match 'AppX$') { 0 } else { 1 } } | Select-Object -First 1
-          if (-not $manifest) { throw "AppxManifest.xml introuvable" }
-          Write-Host "Paquet : $($manifest.DirectoryName)"
-          if (-not (Test-Path (Join-Path $manifest.DirectoryName 'Public\plugin.json'))) { throw "Public\plugin.json manque" }
+          $msix = Get-ChildItem widbar\SportsCounterWidget.Package\AppPackages -Recurse -Filter *.msix |
+            Where-Object { $_.Directory.Name -notmatch '^(x86|x64|arm64|win32|ARM64)$' } | Select-Object -First 1
+          if (-not $msix) { throw "paquet .msix introuvable" }
+          Write-Host "Paquet : $($msix.FullName)"
           $out = 'dist\Sports-Counter-WidBar'
-          New-Item -ItemType Directory -Force "$out\widget" | Out-Null
-          Copy-Item "$($manifest.DirectoryName)\*" "$out\widget" -Recurse
-          Copy-Item widbar\Installer.cmd, widbar\install.ps1, widbar\Desinstaller.cmd $out
+          New-Item -ItemType Directory -Force "$out\widget", "$out\dependances" | Out-Null
+          # Un .msix est un zip : déplié, Windows l'installe tel quel en mode
+          # développeur, sans certificat (sans sa signature ni ses index).
+          Copy-Item $msix.FullName "$out\paquet.zip"
+          Expand-Archive "$out\paquet.zip" "$out\widget"
+          Remove-Item "$out\paquet.zip"
+          Remove-Item -LiteralPath "$out\widget\AppxBlockMap.xml", "$out\widget\[Content_Types].xml" -ErrorAction SilentlyContinue
+          if (-not (Test-Path "$out\widget\AppxManifest.xml")) { throw "AppxManifest.xml manque" }
+          if (-not (Test-Path "$out\widget\Public\plugin.json")) { throw "Public\plugin.json manque" }
+          # Le Windows App Runtime (signé par Microsoft) : installé au besoin.
+          Get-ChildItem "$($msix.DirectoryName)\Dependencies\x64" -ErrorAction SilentlyContinue | Copy-Item -Destination "$out\dependances"
+          Copy-Item widbar\Installer.cmd, widbar\install.ps1, widbar\Desinstaller.cmd, widbar\README.md $out
           Get-Content "$out\widget\Public\plugin.json"
+          Select-String -Path "$out\widget\AppxManifest.xml" -Pattern 'PackageDependency|Executable='
+          Get-ChildItem "$out\dependances"
 
       - uses: actions/upload-artifact@v4
         with:
