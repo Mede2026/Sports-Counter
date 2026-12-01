@@ -32,7 +32,7 @@
     <WidBarPluginName>Sports Counter</WidBarPluginName>
     <WidBarPluginDescription>Tes scores en direct dans la barre des tâches, tirés de l’app Sports Counter. Your live scores on the taskbar, from the Sports Counter app.</WidBarPluginDescription>
     <WidBarPluginCategory>Information</WidBarPluginCategory>
-    <WidBarPluginVersion>1.0.1</WidBarPluginVersion>
+    <WidBarPluginVersion>1.0.2</WidBarPluginVersion>
     <WidBarPluginPreviewWidth>176</WidBarPluginPreviewWidth>
     <WidBarPluginConfigurable>true</WidBarPluginConfigurable>
   </PropertyGroup>

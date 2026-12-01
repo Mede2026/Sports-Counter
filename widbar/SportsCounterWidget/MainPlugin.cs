@@ -72,7 +72,7 @@ public sealed class MainPlugin :
         _settings = Settings.FromJson(context.SettingsJson);
         await base.InitializeAsync(context);
         context.PreviewVisibilityChanged += OnPreviewVisibilityChanged;
-        Reload(force: true);
+        Safe(() => Reload(force: true));
     }
 
     /* ---------- Données ---------- */
@@ -95,7 +95,14 @@ public sealed class MainPlugin :
         var after = _snapshot?.Data.Games.Count(g => g.IsLive) ?? 0;
         if (after > before)
         {
-            Context?.RequestAttention();
+            try
+            {
+                Context?.RequestAttention();
+            }
+            catch
+            {
+                // hors d'une pile : sans effet
+            }
         }
 
         return true;
@@ -142,20 +149,24 @@ public sealed class MainPlugin :
     public override UIElement? CreatePreviewContent()
     {
         _preview = new Grid { Background = null, Padding = new Thickness(6, 0, 6, 0) };
+        // Le texte suit le thème de la barre des tâches (blanc sur une barre
+        // sombre, noir sur une claire), fixé ici pour ne jamais être invisible.
+        _preview.ActualThemeChanged += (_, _) => RenderPreview();
+        _preview.Loaded += (_, _) => RenderPreview();
 
         _pollTimer?.Stop();
         _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
-        _pollTimer.Tick += (_, _) => Tick();
+        _pollTimer.Tick += (_, _) => Safe(Tick);
 
         _rotateTimer?.Stop();
         _rotateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(Math.Clamp(_settings.RotateSeconds, 3, 60)) };
-        _rotateTimer.Tick += (_, _) =>
+        _rotateTimer.Tick += (_, _) => Safe(() =>
         {
             _rotation++;
             RenderPreview();
-        };
+        });
 
-        SetPreviewUpdatesEnabled(Context?.IsPreviewVisible ?? true);
+        Safe(() => SetPreviewUpdatesEnabled(Context?.IsPreviewVisible ?? true));
         RenderPreview();
         return _preview;
     }
@@ -168,9 +179,36 @@ public sealed class MainPlugin :
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"Aperçu : {ex}");
+            // L'erreur s'affiche dans la barre : une capture suffit pour la corriger.
+            System.Diagnostics.Trace.WriteLine($"[SportsCounter] Aperçu : {ex}");
+            try
+            {
+                _preview?.Children.Clear();
+                _preview?.Children.Add(TwoLines("⚠ Sports Counter", $"{ex.GetType().Name} : {ex.Message}", live: false));
+            }
+            catch
+            {
+                // rien de plus à faire
+            }
         }
     }
+
+    /// <summary>Une minuterie ou un évènement ne fait jamais planter le widget.</summary>
+    private static void Safe(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"[SportsCounter] {ex}");
+        }
+    }
+
+    /// <summary>Couleur du texte de l'aperçu, d'après le thème de la barre des tâches.</summary>
+    private Brush PreviewForeground => new SolidColorBrush(
+        _preview?.ActualTheme == ElementTheme.Light ? Color.FromArgb(255, 20, 20, 20) : Colors.White);
 
     private void RenderPreviewCore()
     {
@@ -232,12 +270,14 @@ public sealed class MainPlugin :
     }
 
     /// <summary>Deux lignes : la principale en gras, le statut en petit (point rouge si en direct).</summary>
-    private static UIElement TwoLines(string main, string sub, bool live)
+    private UIElement TwoLines(string main, string sub, bool live)
     {
+        var fg = PreviewForeground;
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 0 };
         panel.Children.Add(new TextBlock
         {
             Text = main,
+            Foreground = fg,
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -262,6 +302,7 @@ public sealed class MainPlugin :
             line.Children.Add(new TextBlock
             {
                 Text = sub,
+                Foreground = fg,
                 FontSize = 11,
                 Opacity = 0.75,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -517,7 +558,7 @@ public sealed class MainPlugin :
     public void OnFlyoutShown()
     {
         _flyoutVisible = true;
-        Reload();
+        Safe(() => Reload());
         RenderFlyout();
         _pollTimer?.Start();
     }
@@ -586,7 +627,7 @@ public sealed class MainPlugin :
 
     /* ---------- Cycle de vie ---------- */
 
-    private void OnPreviewVisibilityChanged(object? sender, bool isVisible) => SetPreviewUpdatesEnabled(isVisible);
+    private void OnPreviewVisibilityChanged(object? sender, bool isVisible) => Safe(() => SetPreviewUpdatesEnabled(isVisible));
 
     // Caché dans une pile : on ne relit plus rien (sauf si le panneau est ouvert).
     private void SetPreviewUpdatesEnabled(bool isVisible)

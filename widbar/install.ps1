@@ -10,7 +10,8 @@ function Say($fr, $en) {
     if ((Get-Culture).TwoLetterISOLanguageName -eq 'fr') { Write-Host $fr } else { Write-Host $en }
 }
 
-# L'ancienne version d'abord (les fichiers sont remplacés juste après).
+# Le widget en marche d'abord, puis l'ancienne version (fichiers remplacés juste après).
+Get-Process -Name 'SportsCounterWidget' -ErrorAction SilentlyContinue | Stop-Process -Force
 Get-AppxPackage -Name $name | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName }
 
 if ($Uninstall) {
@@ -46,4 +47,5 @@ Copy-Item $src $dest -Recurse
 Add-AppxPackage -Register (Join-Path $dest 'AppxManifest.xml') -ForceUpdateFromAnyVersion
 
 Say '✅ Widget installé ! Ouvre WidBar, puis glisse « Sports Counter » sur la barre des tâches.' '✅ Widget installed! Open WidBar, then drag “Sports Counter” onto the taskbar.'
+Say "Mise à jour : dans WidBar, retire l'ancien widget de la barre et remets-le." 'Updating: in WidBar, remove the old widget from the taskbar and add it again.'
 Say "Garde l'app Sports Counter ouverte : c'est elle qui donne les scores au widget." 'Keep the Sports Counter app running: it feeds the widget its scores.'
