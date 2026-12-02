@@ -151,7 +151,11 @@ function matchEvents(g, before, opts = {}) {
         // match (tour du chapeau) dans le résumé détaillé.
         // Football et baseball aussi : pour reconnaître un de tes joueurs
         // favoris dans le jeu qui a fait marquer.
-        goal: { leagueId: g.leagueId, eventId: g.id, teamId: team.id, points: !isGoal },
+        goal: {
+          leagueId: g.leagueId, eventId: g.id, teamId: team.id, points: !isGoal,
+          // Le score après le but (widget WidBar).
+          away: { abbr: g.away.abbr, score: g.away.score }, home: { abbr: g.home.abbr, score: g.home.score },
+        },
       });
     }
   }

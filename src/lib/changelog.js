@@ -1,6 +1,9 @@
 // Notes de mise à jour : quelques points d'une phrase par version.
 // À compléter à chaque nouvelle version (la plus récente en haut).
 export const CHANGELOG = {
+  '1.8.1': [
+    '🚨 Widget WidBar : quand ton équipe ou une autre marque, la barre des tâches passe 5 secondes en « BUT !! » aux couleurs de l’équipe, avec le buteur et le nouveau score (les passes sont dans le panneau). La largeur de l’aperçu suit le contenu : les logos ne sont plus coupés.',
+  ],
   '1.8.0': [
     '🧩 Widget WidBar : ton match en direct dans la barre des tâches de Windows 11, avec un panneau de tous tes matchs au clic (il ouvre la fenêtre Match). L’app lui donne ses scores ; installation dans le dossier widbar/ du projet.',
     '🐛 En anglais, une heure comme « 7:25 PM » ne devient plus « 7:25 ER ».',
@@ -276,6 +279,9 @@ export const CHANGELOG = {
 // Les mêmes notes en anglais (app en anglais), depuis la 1.0. Les plus
 // anciennes restent en français.
 export const CHANGELOG_EN = {
+  '1.8.1': [
+    '🚨 WidBar widget: when a goal is scored, the taskbar flashes “GOAL!!” for 5 seconds in the team’s colors, with the scorer and the new score (assists are in the panel). The preview’s width follows its content: logos are no longer cut off.',
+  ],
   '1.8.0': [
     '🧩 WidBar widget: your live game in the Windows 11 taskbar, with a panel of all your games on click (it opens the Game window). The app feeds it the scores; setup is in the project’s widbar/ folder.',
     '🐛 In English, a time like “7:25 PM” no longer turns into “7:25 ER”.',

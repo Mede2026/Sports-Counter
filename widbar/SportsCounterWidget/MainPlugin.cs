@@ -135,6 +135,7 @@ public sealed class MainPlugin :
     {
         if (Reload())
         {
+            CheckGoal();
             RenderPreview();
             if (_flyoutVisible)
             {
@@ -158,7 +159,7 @@ public sealed class MainPlugin :
         _preview.Loaded += (_, _) => RenderPreview();
 
         _pollTimer?.Stop();
-        _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _pollTimer.Tick += (_, _) => Safe(Tick);
 
         _rotateTimer?.Stop();
@@ -223,6 +224,13 @@ public sealed class MainPlugin :
         _preview.Children.Clear();
         var games = PreviewGames();
         FitWidth(games);
+        if (_celebrating is { } goal)
+        {
+            _preview.Children.Add(GoalPreview(goal));
+            return;
+        }
+
+        _preview.Background = null;
         if (games.Count == 0)
         {
             _preview.Children.Add(TwoLines(
@@ -234,6 +242,120 @@ public sealed class MainPlugin :
 
         var game = games[_rotation % games.Count];
         _preview.Children.Add(PreviewGame(game, games.Count));
+    }
+
+    /* ---------- BUT !! ---------- */
+
+    private const int GoalSeconds = 5;
+    private SnapshotGoal? _celebrating;
+    private DateTimeOffset _goalSeen = DateTimeOffset.MinValue;
+    private DateTimeOffset _celebrateUntil;
+    private DispatcherTimer? _flashTimer;
+    private bool _flashOn;
+
+    private static Color TeamColor(SnapshotGoal g) => ParseColor(g.Team?.Color, Color.FromArgb(255, 220, 38, 38));
+
+    /// <summary>Un nouveau but (envoyé par l'app) : l'aperçu passe en « BUT !! » et clignote.</summary>
+    private void CheckGoal()
+    {
+        var goal = _snapshot?.Data.Goal;
+        if (goal is null || goal.At <= _goalSeen)
+        {
+            return;
+        }
+
+        _goalSeen = goal.At;
+        if (DateTimeOffset.Now - goal.At > TimeSpan.FromSeconds(40))
+        {
+            return; // un vieux but (le widget vient de démarrer)
+        }
+
+        _celebrating = goal;
+        _celebrateUntil = DateTimeOffset.Now.AddSeconds(GoalSeconds);
+        _flashOn = true;
+        _flashTimer?.Stop();
+        _flashTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        _flashTimer.Tick += (_, _) => Safe(FlashTick);
+        _flashTimer.Start();
+        try
+        {
+            Context?.RequestAttention(); // devant, dans une pile de widgets
+        }
+        catch
+        {
+            // hors d'une pile : sans effet
+        }
+
+        ApplyFlash();
+    }
+
+    private void FlashTick()
+    {
+        if (DateTimeOffset.Now >= _celebrateUntil)
+        {
+            _celebrating = null;
+            _flashTimer?.Stop();
+            RenderPreview();
+            return;
+        }
+
+        _flashOn = !_flashOn;
+        ApplyFlash();
+    }
+
+    private void ApplyFlash()
+    {
+        if (_preview is null || _celebrating is not { } goal)
+        {
+            return;
+        }
+
+        var c = TeamColor(goal);
+        _preview.Background = _flashOn ? new SolidColorBrush(Color.FromArgb(0xE0, c.R, c.G, c.B)) : null;
+    }
+
+    private (string Main, string Sub) GoalTexts(SnapshotGoal g)
+    {
+        var main = $"{(g.Hat ? "🎩 " + _t.HatTrick : "🚨 " + _t.Goal)} {g.Team?.Abbr}";
+        var who = string.IsNullOrEmpty(g.Scorer) ? "" : g.Scorer;
+        var help = g.Assists.Count > 0 ? string.Join(", ", g.Assists) : (string.IsNullOrEmpty(who) ? "" : _t.Unassisted);
+        var sub = who.Length > 0 && help.Length > 0 ? $"{who} · {help}" : who + help;
+        return (main, sub);
+    }
+
+    /// <summary>Dans la barre : « 🚨 BUT !! Caufield » et le nouveau score.</summary>
+    private (string Main, string Sub) GoalBarTexts(SnapshotGoal g)
+    {
+        var who = g.ScorerShort.Length > 0 ? g.ScorerShort : g.Team?.Abbr;
+        var main = $"{(g.Hat ? "🎩 " + _t.HatTrick : "🚨 " + _t.Goal)} {who}";
+        return (main, g.ScoreLine);
+    }
+
+    private int GoalWidth(SnapshotGoal g)
+    {
+        var (main, sub) = GoalBarTexts(g);
+        var text = Math.Max(main.Length * 8.2, sub.Length * 6.4);
+        return Math.Min(MaxWidth, (int)Math.Ceiling(text) + LogoSize + RowSpacing + SidePadding);
+    }
+
+    private UIElement GoalPreview(SnapshotGoal g)
+    {
+        var (main, sub) = GoalBarTexts(g);
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = RowSpacing,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        if (_settings.ShowLogos && g.Team is not null)
+        {
+            row.Children.Add(Logo(g.Team, LogoSize));
+        }
+
+        var room = Math.Max(60, _previewWidth - (_settings.ShowLogos ? LogoSize + RowSpacing : 0) - SidePadding);
+        row.Children.Add(TwoLines(main, sub, false, room, new SolidColorBrush(Colors.White)));
+        return row;
     }
 
     private const int MinWidth = 150;
@@ -260,6 +382,12 @@ public sealed class MainPlugin :
 
     /// <summary>La largeur qu'il faut au plus long de tes matchs (stable pendant le défilement).</summary>
     private int WantedWidth(List<SnapshotGame> games)
+    {
+        var width = BaseWidth(games);
+        return _celebrating is { } goal ? Math.Max(width, GoalWidth(goal)) : width;
+    }
+
+    private int BaseWidth(List<SnapshotGame> games)
     {
         if (games.Count == 0)
         {
@@ -336,9 +464,9 @@ public sealed class MainPlugin :
     private double TextRoom(SnapshotGame g) =>
         Math.Max(60, _previewWidth - (LogosShown(g) ? 2 * (LogoSize + RowSpacing) : 0) - SidePadding);
 
-    private UIElement TwoLines(string main, string sub, bool live, double maxWidth = double.PositiveInfinity)
+    private UIElement TwoLines(string main, string sub, bool live, double maxWidth = double.PositiveInfinity, Brush? foreground = null)
     {
-        var fg = PreviewForeground;
+        var fg = foreground ?? PreviewForeground;
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 0 };
         panel.Children.Add(new TextBlock
         {
@@ -494,6 +622,11 @@ public sealed class MainPlugin :
         _flyoutTitle.Text = live > 0 ? $"Sports Counter · {_t.Live(live)}" : "Sports Counter";
         _flyoutSub.Text = _t.Updated(data.Updated);
 
+        if (data.Goal is { } goal && DateTimeOffset.Now - goal.At < TimeSpan.FromMinutes(3))
+        {
+            _list.Children.Add(GoalBanner(goal));
+        }
+
         if (data.Games.Count == 0)
         {
             _list.Children.Add(new TextBlock { Text = _t.NoGamesLong, Opacity = 0.8, Margin = new Thickness(0, 12, 0, 0) });
@@ -511,6 +644,42 @@ public sealed class MainPlugin :
                 System.Diagnostics.Debug.WriteLine($"Match {g.Id} : {ex.Message}");
             }
         }
+    }
+
+    private UIElement GoalBanner(SnapshotGoal g)
+    {
+        var (main, sub) = GoalTexts(g);
+        var c = TeamColor(g);
+        var panel = new StackPanel { Spacing = 2 };
+        panel.Children.Add(new TextBlock { Text = main, FontSize = 20, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Colors.White) });
+        if (!string.IsNullOrEmpty(sub))
+        {
+            panel.Children.Add(new TextBlock { Text = sub, FontSize = 14, Foreground = new SolidColorBrush(Colors.White), TextWrapping = TextWrapping.Wrap });
+        }
+
+        var line = string.IsNullOrEmpty(g.Body) ? g.ScoreLine : g.Body;
+        if (!string.IsNullOrEmpty(line))
+        {
+            panel.Children.Add(new TextBlock { Text = line, FontSize = 12, Opacity = 0.85, Foreground = new SolidColorBrush(Colors.White), TextWrapping = TextWrapping.Wrap });
+        }
+
+        var grid = new Grid { ColumnSpacing = 12 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        if (g.Team is not null)
+        {
+            grid.Children.Add(Logo(g.Team, 34));
+        }
+
+        Grid.SetColumn(panel, 1);
+        grid.Children.Add(panel);
+        return new Border
+        {
+            Child = grid,
+            Padding = new Thickness(14, 10, 14, 10),
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromArgb(0xF0, c.R, c.G, c.B)),
+        };
     }
 
     private UIElement GameRow(SnapshotGame g)
@@ -726,6 +895,8 @@ public sealed class MainPlugin :
 
         _pollTimer?.Stop();
         _rotateTimer?.Stop();
+        _flashTimer?.Stop();
+        _flashTimer = null;
         _pollTimer = null;
         _rotateTimer = null;
         _preview = null;

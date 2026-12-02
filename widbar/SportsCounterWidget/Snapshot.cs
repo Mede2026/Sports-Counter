@@ -40,11 +40,40 @@ public sealed class SnapshotGame
     public bool IsMatch => Kind == "match" && Away is not null && Home is not null;
 }
 
+public sealed class SnapshotGoal
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("league")] public string League { get; set; } = "";
+    [JsonPropertyName("team")] public SnapshotTeam? Team { get; set; }
+    [JsonPropertyName("scorer")] public string Scorer { get; set; } = "";
+    [JsonPropertyName("assists")] public List<string> Assists { get; set; } = new();
+    [JsonPropertyName("hat")] public bool Hat { get; set; }
+    [JsonPropertyName("mine")] public bool Mine { get; set; }
+    [JsonPropertyName("away")] public SnapshotTeam? Away { get; set; }
+    [JsonPropertyName("home")] public SnapshotTeam? Home { get; set; }
+    [JsonPropertyName("body")] public string Body { get; set; } = "";
+    [JsonPropertyName("at")] public DateTimeOffset At { get; set; }
+
+    /// <summary>« TOR 2 – 3 MTL » : le nouveau score.</summary>
+    public string ScoreLine => Away is null || Home is null ? "" : $"{Away.Abbr} {Away.Score} – {Home.Score} {Home.Abbr}";
+
+    /// <summary>Le nom de famille du buteur (la place manque dans la barre).</summary>
+    public string ScorerShort
+    {
+        get
+        {
+            var parts = Scorer.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length == 0 ? "" : parts[^1];
+        }
+    }
+}
+
 public sealed class SnapshotData
 {
     [JsonPropertyName("updated")] public DateTimeOffset Updated { get; set; }
     [JsonPropertyName("lang")] public string Lang { get; set; } = "fr";
     [JsonPropertyName("games")] public List<SnapshotGame> Games { get; set; } = new();
+    [JsonPropertyName("goal")] public SnapshotGoal? Goal { get; set; }
 }
 
 public sealed class Snapshot
@@ -134,6 +163,11 @@ public sealed class Texts
             ? !CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("fr", StringComparison.OrdinalIgnoreCase)
             : lang == "en";
     }
+
+    public string Goal => En ? "GOAL!!" : "BUT !!";
+    public string HatTrick => En ? "HAT TRICK!!" : "TOUR DU CHAPEAU !!";
+    public string Assists => En ? "Assists" : "Passes";
+    public string Unassisted => En ? "Unassisted" : "Sans passe";
 
     public string NoData => En ? "Open Sports Counter" : "Ouvre Sports Counter";
     public string NoDataLong => En

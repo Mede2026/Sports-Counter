@@ -520,6 +520,21 @@ async function sendToast(e) {
     };
   }
   const color = visibleTeamColor(e.team?.color, e.team?.alt) ?? '#4aa3ff';
+  // But (hockey, soccer) : le widget WidBar passe en « BUT !! » avec les infos.
+  if (e.goal && !e.goal.points && !isMac) {
+    const game = (lastRender?.[0] ?? []).find((x) => String(x.id) === String(e.goal.eventId));
+    const side = [game?.home, game?.away].find((t) => t && String(t.id) === String(e.goal.teamId));
+    lastGoal = {
+      id: String(e.goal.eventId), league: String(e.goal.leagueId),
+      team: snapTeam(side) ?? { abbr: e.team?.abbr ?? '', name: tr(e.team?.name ?? ''), score: '', logo: e.team?.logo ?? '', color, winner: false },
+      scorer, assists: assists.map(String), hat: hatTrick, mine: !!(prefs.favorites.includes(`${e.goal.leagueId}:${e.goal.teamId}`) || star || helper),
+      away: { abbr: String(e.goal.away?.abbr ?? ''), score: String(e.goal.away?.score ?? '') },
+      home: { abbr: String(e.goal.home?.abbr ?? ''), score: String(e.goal.home?.score ?? '') },
+      body: tr(String(e.body ?? '')), at: new Date().toISOString(),
+    };
+    lastSnapshot = '';
+    if (lastRender) publishSnapshot(lastRender[0] ?? []);
+  }
   const toast = {
     title: e.title,
     body: e.body,
@@ -1465,6 +1480,7 @@ function tickerSpeed() {
 /* ---------- Widget WidBar (barre des tâches de Windows) ---------- */
 
 let lastSnapshot = '';
+let lastGoal = null; // dernier but, pour le widget WidBar (« BUT !! »)
 
 /** Équipe pour le widget WidBar : sigle, nom, pointage, logo. */
 const snapTeam = (t) => (t ? {
@@ -1491,10 +1507,10 @@ function publishSnapshot(games) {
       away: match ? snapTeam(g.away) : null, home: match ? snapTeam(g.home) : null,
     };
   });
-  const body = JSON.stringify({ lang: LANG, games: list });
+  const body = JSON.stringify({ lang: LANG, games: list, goal: lastGoal });
   if (body === lastSnapshot) return;
   lastSnapshot = body;
-  const json = JSON.stringify({ updated: new Date().toISOString(), lang: LANG, games: list });
+  const json = JSON.stringify({ updated: new Date().toISOString(), lang: LANG, games: list, goal: lastGoal });
   window.__TAURI__.core.invoke('write_widbar_snapshot', { json }).catch(() => { lastSnapshot = ''; });
 }
 
