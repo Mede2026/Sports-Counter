@@ -24,7 +24,10 @@ public sealed class MainPlugin :
 {
     public override string Id => "com.mede2026.sportscounter";
     public override string Name => "Sports Counter";
-    public override int PreviewLogicalWidth => 176;
+    // Largeur de l'aperçu : calculée sur le contenu (voir WantedWidth), pour que
+    // les logos ne soient jamais coupés.
+    private int _previewWidth = 176;
+    public override int PreviewLogicalWidth => _previewWidth;
     public override int FlyoutWidth => 380;
     public override int FlyoutHeight => 520;
 
@@ -219,6 +222,7 @@ public sealed class MainPlugin :
 
         _preview.Children.Clear();
         var games = PreviewGames();
+        FitWidth(games);
         if (games.Count == 0)
         {
             _preview.Children.Add(TwoLines(
@@ -230,6 +234,67 @@ public sealed class MainPlugin :
 
         var game = games[_rotation % games.Count];
         _preview.Children.Add(PreviewGame(game, games.Count));
+    }
+
+    private const int MinWidth = 150;
+    private const int MaxWidth = 300;
+    private const int LogoSize = 20;
+    private const int RowSpacing = 6;
+    private const int SidePadding = 14;
+
+    private bool LogosShown(SnapshotGame g) => g.IsMatch && _settings.ShowLogos;
+
+    private static (string Main, string Sub) PreviewTexts(SnapshotGame g, int index, int count)
+    {
+        if (g.IsMatch)
+        {
+            var main = g.State == "pre"
+                ? $"{g.Away!.Abbr} @ {g.Home!.Abbr}"
+                : $"{g.Away!.Abbr} {g.Away.Score}–{g.Home!.Score} {g.Home.Abbr}";
+            return (main, g.Status + (count > 1 && g.IsLive ? $"  ·  {index + 1}/{count}" : ""));
+        }
+
+        var title = g.Top.Count > 0 && g.State != "pre" ? $"{g.Chip} · {g.Top[0]}" : (string.IsNullOrEmpty(g.Title) ? g.Chip : g.Title);
+        return (title, g.Status);
+    }
+
+    /// <summary>La largeur qu'il faut au plus long de tes matchs (stable pendant le défilement).</summary>
+    private int WantedWidth(List<SnapshotGame> games)
+    {
+        if (games.Count == 0)
+        {
+            return 176;
+        }
+
+        var wanted = MinWidth;
+        for (var i = 0; i < games.Count; i++)
+        {
+            var (main, sub) = PreviewTexts(games[i], i, games.Count);
+            var text = Math.Max(main.Length * 7.6, sub.Length * 6.2 + (games[i].IsLive ? 10 : 0));
+            var logos = LogosShown(games[i]) ? 2 * (LogoSize + RowSpacing) : 0;
+            wanted = Math.Max(wanted, (int)Math.Ceiling(text) + logos + SidePadding);
+        }
+
+        return Math.Min(wanted, MaxWidth);
+    }
+
+    private void FitWidth(List<SnapshotGame> games)
+    {
+        var wanted = WantedWidth(games);
+        if (Math.Abs(wanted - _previewWidth) <= 2)
+        {
+            return;
+        }
+
+        _previewWidth = wanted;
+        try
+        {
+            Context?.RequestPreviewRefresh(); // WidBar refait de la place
+        }
+        catch
+        {
+            // pas encore placé : la largeur est lue après l'initialisation
+        }
     }
 
     private UIElement PreviewGame(SnapshotGame g, int count)
@@ -249,11 +314,8 @@ public sealed class MainPlugin :
                 row.Children.Add(Logo(g.Away!, 20));
             }
 
-            var status = g.Status + (count > 1 && g.IsLive ? $"  ·  {(_rotation % count) + 1}/{count}" : "");
-            var score = g.State == "pre"
-                ? $"{g.Away!.Abbr} @ {g.Home!.Abbr}"
-                : $"{g.Away!.Abbr} {g.Away.Score}–{g.Home!.Score} {g.Home.Abbr}";
-            row.Children.Add(TwoLines(score, status, g.IsLive));
+            var (score, status) = PreviewTexts(g, _rotation % count, count);
+            row.Children.Add(TwoLines(score, status, g.IsLive, TextRoom(g)));
 
             if (_settings.ShowLogos)
             {
@@ -262,21 +324,26 @@ public sealed class MainPlugin :
         }
         else
         {
-            var title = g.Top.Count > 0 && g.State != "pre" ? $"{g.Chip} · {g.Top[0]}" : (string.IsNullOrEmpty(g.Title) ? g.Chip : g.Title);
-            row.Children.Add(TwoLines(title, g.Status, g.IsLive));
+            var (title, status) = PreviewTexts(g, _rotation % count, count);
+            row.Children.Add(TwoLines(title, status, g.IsLive, TextRoom(g)));
         }
 
         return row;
     }
 
     /// <summary>Deux lignes : la principale en gras, le statut en petit (point rouge si en direct).</summary>
-    private UIElement TwoLines(string main, string sub, bool live)
+    /// <summary>La place du texte : la largeur, moins les logos et les marges.</summary>
+    private double TextRoom(SnapshotGame g) =>
+        Math.Max(60, _previewWidth - (LogosShown(g) ? 2 * (LogoSize + RowSpacing) : 0) - SidePadding);
+
+    private UIElement TwoLines(string main, string sub, bool live, double maxWidth = double.PositiveInfinity)
     {
         var fg = PreviewForeground;
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 0 };
         panel.Children.Add(new TextBlock
         {
             Text = main,
+            MaxWidth = maxWidth,
             Foreground = fg,
             FontSize = 13,
             FontWeight = FontWeights.SemiBold,
@@ -302,6 +369,7 @@ public sealed class MainPlugin :
             line.Children.Add(new TextBlock
             {
                 Text = sub,
+                MaxWidth = double.IsInfinity(maxWidth) ? maxWidth : maxWidth - (live ? 10 : 0),
                 Foreground = fg,
                 FontSize = 11,
                 Opacity = 0.75,
