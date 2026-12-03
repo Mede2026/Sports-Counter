@@ -102,30 +102,28 @@ internal static class Ui
     public static Border TextPill(string text, Color tint, bool dark, double size = 11) =>
         Pill(Text(text, size, 600, 0.95, Brush(dark ? Colors.White : Ink(false)), maxWidth: 200), Alpha(tint, dark ? (byte)0x30 : (byte)0x26));
 
-    /// <summary>Logo d'équipe, ou pastille de couleur avec son sigle quand il n'y en a pas.</summary>
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly Dictionary<string, byte[]> LogoBytes = new();
+
+    /// <summary>
+    /// Logo d'équipe. Dessous, toujours une pastille de couleur avec le sigle : elle
+    /// reste visible tant que l'image n'est pas là (ou si elle ne vient jamais),
+    /// au lieu d'un trou. Si le chargement de WinUI échoue, on télécharge l'image nous-mêmes.
+    /// </summary>
     public static FrameworkElement Logo(string? logo, string abbr, string? color, double size)
     {
-        if (Uri.TryCreate(logo, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
-        {
-            return new Image
-            {
-                Width = size,
-                Height = size,
-                Stretch = Stretch.Uniform,
-                VerticalAlignment = VerticalAlignment.Center,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Source = new BitmapImage(uri) { DecodePixelWidth = (int)(size * 2) },
-            };
-        }
-
-        var badge = new Grid
+        var host = new Grid
         {
             Width = size,
             Height = size,
-            CornerRadius = new CornerRadius(size / 2),
-            Background = Brush(Parse(color, Color.FromArgb(255, 90, 100, 120))),
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
+        };
+
+        var badge = new Grid
+        {
+            CornerRadius = new CornerRadius(size / 2),
+            Background = Brush(Parse(color, Color.FromArgb(255, 90, 100, 120))),
         };
         badge.Children.Add(new TextBlock
         {
@@ -136,7 +134,67 @@ internal static class Ui
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         });
-        return badge;
+        host.Children.Add(badge);
+
+        if (Uri.TryCreate(logo, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+        {
+            var image = new Image { Stretch = Stretch.Uniform };
+            var retried = false;
+            image.ImageOpened += (_, _) => badge.Visibility = Visibility.Collapsed;
+            image.ImageFailed += (_, e) =>
+            {
+                System.Diagnostics.Trace.WriteLine($"[SportsCounter] Logo {uri} : {e.ErrorMessage}");
+                if (!retried)
+                {
+                    retried = true;
+                    _ = LoadByHand(image, badge, uri.ToString());
+                }
+            };
+            image.Source = new BitmapImage(uri) { DecodePixelWidth = (int)(size * 2) };
+            host.Children.Add(image);
+        }
+
+        return host;
+    }
+
+    /// <summary>Télécharge le logo avec .NET puis l'affiche (si le chargement de WinUI n'a pas marché).</summary>
+    private static async Task LoadByHand(Image image, UIElement badge, string url)
+    {
+        try
+        {
+            byte[]? bytes;
+            lock (LogoBytes)
+            {
+                LogoBytes.TryGetValue(url, out bytes);
+            }
+
+            if (bytes is null)
+            {
+                bytes = await Http.GetByteArrayAsync(url);
+                lock (LogoBytes)
+                {
+                    LogoBytes[url] = bytes;
+                }
+            }
+
+            using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            using (var writer = new Windows.Storage.Streams.DataWriter(stream))
+            {
+                writer.WriteBytes(bytes);
+                await writer.StoreAsync();
+                writer.DetachStream();
+            }
+
+            stream.Seek(0);
+            var bitmap = new BitmapImage();
+            await bitmap.SetSourceAsync(stream);
+            image.Source = bitmap;
+            badge.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"[SportsCounter] Logo {url} (à la main) : {ex.Message}");
+        }
     }
 
     public static FrameworkElement Logo(SnapshotTeam t, double size) => Logo(t.Logo, t.Abbr, t.Color, size);
