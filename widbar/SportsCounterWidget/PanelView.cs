@@ -339,7 +339,7 @@ internal sealed class PanelView
         }
 
         top.Children.Add(chip);
-        UIElement pill;
+        FrameworkElement pill;
         if (live)
         {
             pill = Ui.LivePill(g.Status);
@@ -384,7 +384,7 @@ internal sealed class PanelView
         return Ui.Clickable(card, () => _open(g));
     }
 
-    private static UIElement TeamBlock(SnapshotTeam t, bool lost)
+    private static FrameworkElement TeamBlock(SnapshotTeam t, bool lost)
     {
         var p = new StackPanel { Spacing = 3, HorizontalAlignment = HorizontalAlignment.Center, Opacity = lost ? 0.5 : 1 };
         p.Children.Add(Ui.Logo(t, 46));
@@ -402,7 +402,7 @@ internal sealed class PanelView
         return p;
     }
 
-    private UIElement Center(SnapshotGame g, bool done)
+    private FrameworkElement Center(SnapshotGame g, bool done)
     {
         var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Spacing = 2, MinWidth = 90 };
         if (g.State == "pre")
@@ -431,7 +431,7 @@ internal sealed class PanelView
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         top.Children.Add(Ui.Text(g.Chip.ToUpperInvariant(), 11, 700, 1, Ui.Brush(accent)));
-        UIElement pill;
+        FrameworkElement pill;
         if (g.IsLive)
         {
             pill = Ui.LivePill(g.Status);
