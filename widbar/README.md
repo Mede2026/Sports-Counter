@@ -6,9 +6,11 @@ Tes scores **dans la barre des tâches de Windows 11**, avec
 
 | | |
 |---|---|
-| **Barre des tâches** | Le match en direct (logos et pointage). Plusieurs matchs en direct défilent. Sinon, le prochain match. |
-| **Clic** | Un panneau avec tous tes matchs. Un clic sur un match ouvre sa fenêtre Match dans Sports Counter. |
-| **Réglages** | Seulement le direct, logos, vitesse du défilement. |
+| **Barre des tâches** | Le match en direct (logos et pointage), qui défile s'il y en a plusieurs. Avant un match : le **compte à rebours**. En course de F1 : **ton pilote** et son écart. Un but : **« BUT !! »** 5 secondes. |
+| **Clic** | Un panneau à onglets : **Aujourd'hui**, **À venir**, **Mes équipes** (forme des 5 derniers matchs). Cartes aux couleurs des deux équipes. Un clic sur un match ouvre sa fenêtre Match dans Sports Counter. |
+| **Une équipe par copie** | Place plusieurs copies du widget : chacune suit **tout**, **une équipe** ou **une ligue** (Réglages du widget → Suivre). |
+| **Tableau des widgets** | Des tuiles pour le Tableau de WidBar : **Aujourd'hui**, **À venir**, **Mes équipes**, **Formule 1**. |
+| **Réglages** | Ce que suit la copie, seulement le direct, logos, vitesse du défilement. |
 | **Langue** | Celle de l'app (français ou anglais). |
 
 Le widget montre **exactement les matchs de l'app** : mêmes équipes, mêmes
@@ -18,7 +20,7 @@ ligues, même langue. L'app écrit ce qu'elle affiche dans
 
 ## Installer
 
-1. Installe **WidBar** depuis le Microsoft Store, et **Sports Counter 1.8 ou plus récent**.
+1. Installe **WidBar** depuis le Microsoft Store, et **Sports Counter 1.9 ou plus récent**.
 2. Active le **Mode développeur** : *Paramètres → Système → Espace développeurs*.
    (Le widget n'est pas sur le Store : Windows l'installe ainsi, sans certificat.)
 3. GitHub → **Actions** → **Widget WidBar** → dernière exécution → **Artifacts** →
@@ -32,7 +34,10 @@ Pour le retirer : **`Desinstaller.cmd`**.
 
 | Chemin | Rôle |
 |---|---|
-| `SportsCounterWidget/MainPlugin.cs` | aperçu, panneau et réglages (WinUI 3, `WidBar.SDK`) |
+| `SportsCounterWidget/MainPlugin.cs` | aperçu, « BUT !! », réglages, tuiles (WinUI 3, `WidBar.SDK`) |
+| `SportsCounterWidget/PanelView.cs` | le panneau et les tuiles : onglets et cartes |
+| `SportsCounterWidget/Ui.cs` | logos, pastilles, fonds aux couleurs des équipes |
+| `SportsCounterWidget/BoardElements.json` | les tuiles du Tableau des widgets |
 | `SportsCounterWidget/Snapshot.cs` | lecture de `widbar.json`, textes français et anglais |
 | `SportsCounterWidget.Package/` | paquet MSIX (extension `com.widbar.widget`) |
 | `install.ps1` | installation en mode développeur |

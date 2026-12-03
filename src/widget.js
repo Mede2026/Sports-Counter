@@ -1482,11 +1482,39 @@ function tickerSpeed() {
 let lastSnapshot = '';
 let lastGoal = null; // dernier but, pour le widget WidBar (« BUT !! »)
 
-/** Équipe pour le widget WidBar : sigle, nom, pointage, logo. */
-const snapTeam = (t) => (t ? {
-  abbr: String(t.abbr ?? ''), name: tr(String(t.name ?? '')), score: String(t.score ?? ''),
+/** Tes équipes favorites (forme, logo, couleur) : l'onglet « Mes équipes » du widget et son filtre. */
+function favTeamsForWidbar() {
+  return (prefs.favorites ?? []).map((key) => {
+    const [league, id] = key.split(':');
+    const info = prefs.favInfo?.[key] ?? {};
+    return {
+      key, league, chip: LEAGUES_BY_ID[league]?.label ?? '', name: tr(String(info.name ?? '')), abbr: String(info.abbr ?? ''),
+      logo: String(info.logo ?? ''), color: String(info.color ?? ''), form: formString(league, id),
+    };
+  }).filter((t) => t.name);
+}
+
+/** Les 5 derniers résultats d'une équipe, en lettres : « VDVVN ». */
+const formString = (leagueId, teamId) => (forms.get(`${leagueId}:${teamId}`) ?? []).slice(-5).map((f) => f.res).join('');
+
+/** Équipe pour le widget WidBar : sigle, nom, pointage, logo, forme. */
+const snapTeam = (t, leagueId = '') => (t ? {
+  id: String(t.id ?? ''), abbr: String(t.abbr ?? ''), name: tr(String(t.name ?? '')), score: String(t.score ?? ''),
   logo: String(t.logo ?? ''), color: String(t.color ?? ''), winner: !!t.winner,
+  form: leagueId ? formString(leagueId, t.id) : '',
 } : null);
+
+/** Classement d'une course pour le widget : les 6 premiers, et tes pilotes favoris où qu'ils soient. */
+function snapRows(g) {
+  const all = g.results?.length ? g.results : (g.top3 ?? []);
+  const favs = prefs.favDrivers ?? [];
+  const row = (d) => ({
+    pos: Number(d.pos) || 0, name: String(d.name ?? ''), short: String(d.short || d.name || ''),
+    gap: d.gap && Number(d.pos) > 1 ? gapText(d.gap) : '', fav: favs.some((f) => sameDriver(d, f)),
+  });
+  const first = all.slice(0, 6).map(row);
+  return [...first, ...all.slice(6).filter((d) => favs.some((f) => sameDriver(d, f))).map(row)];
+}
 
 /**
  * Ce que le widget montre, écrit sur le disque pour le widget WidBar
@@ -1503,14 +1531,17 @@ function publishSnapshot(games) {
     return {
       id: String(g.id ?? ''), league: String(g.leagueId ?? ''), chip: league?.label ?? '', accent: league?.accent ?? '',
       kind: match ? 'match' : String(g.kind ?? ''), state: g.state ?? 'pre', status: tr(tickerStatus(g)),
+      start: isDate(g.startsAt) ? g.startsAt.toISOString() : null, session: tr(String(g.session ?? '')),
+      results: match ? [] : snapRows(g),
       title: tr(String(g.title ?? '')), top, link: String(g.link ?? ''), fav: match && [g.home, g.away].some((t) => prefs.favorites.includes(`${g.leagueId}:${t.id}`)),
-      away: match ? snapTeam(g.away) : null, home: match ? snapTeam(g.home) : null,
+      away: match ? snapTeam(g.away, g.leagueId) : null, home: match ? snapTeam(g.home, g.leagueId) : null,
     };
   });
-  const body = JSON.stringify({ lang: LANG, games: list, goal: lastGoal });
+  const teams = favTeamsForWidbar();
+  const body = JSON.stringify({ lang: LANG, games: list, goal: lastGoal, teams });
   if (body === lastSnapshot) return;
   lastSnapshot = body;
-  const json = JSON.stringify({ updated: new Date().toISOString(), lang: LANG, games: list, goal: lastGoal });
+  const json = JSON.stringify({ updated: new Date().toISOString(), lang: LANG, games: list, goal: lastGoal, teams });
   window.__TAURI__.core.invoke('write_widbar_snapshot', { json }).catch(() => { lastSnapshot = ''; });
 }
 

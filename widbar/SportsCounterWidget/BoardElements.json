@@ -1,0 +1,26 @@
+[
+  {
+    "id": "today",
+    "height": 380,
+    "name": { "en": "Today", "fr": "Aujourd'hui" },
+    "description": { "en": "Live games, games later today and finished ones.", "fr": "Les matchs en direct, à venir aujourd'hui et terminés." }
+  },
+  {
+    "id": "upcoming",
+    "height": 380,
+    "name": { "en": "Upcoming", "fr": "À venir" },
+    "description": { "en": "Your next games by day, with a countdown.", "fr": "Tes prochains matchs par jour, avec le compte à rebours." }
+  },
+  {
+    "id": "teams",
+    "height": 300,
+    "name": { "en": "My teams", "fr": "Mes équipes" },
+    "description": { "en": "Your favorite teams and their last 5 results.", "fr": "Tes équipes favorites et leurs 5 derniers résultats." }
+  },
+  {
+    "id": "f1",
+    "height": 340,
+    "name": { "en": "Formula 1", "fr": "Formule 1" },
+    "description": { "en": "The current or next session, with your driver highlighted.", "fr": "La séance en cours ou la prochaine, avec ton pilote en évidence." }
+  }
+]

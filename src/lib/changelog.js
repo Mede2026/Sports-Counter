@@ -1,6 +1,9 @@
 // Notes de mise à jour : quelques points d'une phrase par version.
 // À compléter à chaque nouvelle version (la plus récente en haut).
 export const CHANGELOG = {
+  '1.9.0': [
+    '🧩 Widget WidBar, version 2 : un panneau refait (onglets Aujourd’hui, À venir, Mes équipes ; cartes aux couleurs des deux équipes avec grands logos et score), le compte à rebours avant un match, ton pilote de F1 et son écart dans la barre, une équipe ou une ligue différente par copie du widget, et des tuiles pour le Tableau des widgets de WidBar.',
+  ],
   '1.8.1': [
     '🚨 Widget WidBar : quand ton équipe ou une autre marque, la barre des tâches passe 5 secondes en « BUT !! » aux couleurs de l’équipe, avec le buteur et le nouveau score (les passes sont dans le panneau). La largeur de l’aperçu suit le contenu : les logos ne sont plus coupés.',
   ],
@@ -279,6 +282,9 @@ export const CHANGELOG = {
 // Les mêmes notes en anglais (app en anglais), depuis la 1.0. Les plus
 // anciennes restent en français.
 export const CHANGELOG_EN = {
+  '1.9.0': [
+    '🧩 WidBar widget, version 2: a redesigned panel (Today, Upcoming and My teams tabs; cards in both teams’ colors with big logos and score), a countdown before games, your F1 driver and gap in the taskbar, a different team or league for each copy of the widget, and tiles for WidBar’s widget board.',
+  ],
   '1.8.1': [
     '🚨 WidBar widget: when a goal is scored, the taskbar flashes “GOAL!!” for 5 seconds in the team’s colors, with the scorer and the new score (assists are in the panel). The preview’s width follows its content: logos are no longer cut off.',
   ],

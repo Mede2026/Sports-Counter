@@ -12,6 +12,9 @@ namespace SportsCounterWidget;
 
 public sealed class SnapshotTeam
 {
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    /// <summary>Les 5 derniers résultats : « VDVVN » (V victoire, D défaite, N nul).</summary>
+    [JsonPropertyName("form")] public string Form { get; set; } = "";
     [JsonPropertyName("abbr")] public string Abbr { get; set; } = "";
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("score")] public string Score { get; set; } = "";
@@ -20,8 +23,35 @@ public sealed class SnapshotTeam
     [JsonPropertyName("winner")] public bool Winner { get; set; }
 }
 
+/// <summary>Une ligne du classement d'une course.</summary>
+public sealed class SnapshotRow
+{
+    [JsonPropertyName("pos")] public int Pos { get; set; }
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("short")] public string Short { get; set; } = "";
+    [JsonPropertyName("gap")] public string Gap { get; set; } = "";
+    [JsonPropertyName("fav")] public bool Fav { get; set; }
+}
+
+/// <summary>Une de tes équipes favorites.</summary>
+public sealed class SnapshotFav
+{
+    [JsonPropertyName("key")] public string Key { get; set; } = "";
+    [JsonPropertyName("league")] public string League { get; set; } = "";
+    [JsonPropertyName("chip")] public string Chip { get; set; } = "";
+    [JsonPropertyName("name")] public string Name { get; set; } = "";
+    [JsonPropertyName("abbr")] public string Abbr { get; set; } = "";
+    [JsonPropertyName("logo")] public string Logo { get; set; } = "";
+    [JsonPropertyName("color")] public string Color { get; set; } = "";
+    [JsonPropertyName("form")] public string Form { get; set; } = "";
+}
+
 public sealed class SnapshotGame
 {
+    [JsonPropertyName("start")] public DateTimeOffset? Start { get; set; }
+    [JsonPropertyName("session")] public string Session { get; set; } = "";
+    [JsonPropertyName("results")] public List<SnapshotRow> Results { get; set; } = new();
+
     [JsonPropertyName("id")] public string Id { get; set; } = "";
     [JsonPropertyName("league")] public string League { get; set; } = "";
     [JsonPropertyName("chip")] public string Chip { get; set; } = "";
@@ -74,6 +104,47 @@ public sealed class SnapshotData
     [JsonPropertyName("lang")] public string Lang { get; set; } = "fr";
     [JsonPropertyName("games")] public List<SnapshotGame> Games { get; set; } = new();
     [JsonPropertyName("goal")] public SnapshotGoal? Goal { get; set; }
+    [JsonPropertyName("teams")] public List<SnapshotFav> Teams { get; set; } = new();
+}
+
+/// <summary>Le filtre d'une copie du widget : tout, une équipe, ou une ligue.</summary>
+public static class Filters
+{
+    public const string TeamPrefix = "team:";
+    public const string LeaguePrefix = "league:";
+
+    public static bool Keep(SnapshotGame g, string filter)
+    {
+        if (string.IsNullOrEmpty(filter))
+        {
+            return true;
+        }
+
+        if (filter.StartsWith(LeaguePrefix, StringComparison.Ordinal))
+        {
+            return g.League == filter[LeaguePrefix.Length..];
+        }
+
+        if (filter.StartsWith(TeamPrefix, StringComparison.Ordinal))
+        {
+            var key = filter[TeamPrefix.Length..]; // « nhl:8 »
+            var cut = key.IndexOf(':');
+            if (cut < 0 || !g.IsMatch)
+            {
+                return false;
+            }
+
+            var (league, id) = (key[..cut], key[(cut + 1)..]);
+            return g.League == league && (g.Away!.Id == id || g.Home!.Id == id);
+        }
+
+        return true;
+    }
+
+    public static bool Keep(SnapshotFav t, string filter) =>
+        string.IsNullOrEmpty(filter)
+        || (filter.StartsWith(TeamPrefix, StringComparison.Ordinal) && t.Key == filter[TeamPrefix.Length..])
+        || (filter.StartsWith(LeaguePrefix, StringComparison.Ordinal) && t.League == filter[LeaguePrefix.Length..]);
 }
 
 public sealed class Snapshot
@@ -162,6 +233,113 @@ public sealed class Texts
         En = lang is null
             ? !CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("fr", StringComparison.OrdinalIgnoreCase)
             : lang == "en";
+    }
+
+    private System.Globalization.CultureInfo Culture => En ? new System.Globalization.CultureInfo("en-US") : new System.Globalization.CultureInfo("fr-CA");
+
+    public string TabToday => En ? "Today" : "Aujourd'hui";
+    public string TabUpcoming => En ? "Upcoming" : "À venir";
+    public string TabTeams => En ? "My teams" : "Mes équipes";
+    public string SectionLive => En ? "LIVE NOW" : "EN DIRECT";
+    public string SectionLater => En ? "LATER TODAY" : "PLUS TARD AUJOURD'HUI";
+    public string SectionDone => En ? "FINISHED" : "TERMINÉS";
+    public string EmptyTodayTitle => En ? "Nothing today" : "Rien aujourd'hui";
+    public string EmptyTodaySub => En ? "Your next games are in the Upcoming tab." : "Tes prochains matchs sont dans l'onglet À venir.";
+    public string EmptyUpcomingTitle => En ? "No upcoming games" : "Aucun match à venir";
+    public string EmptyUpcomingSub => En ? "Pick teams in the Sports Counter app." : "Choisis des équipes dans l'app Sports Counter.";
+    public string EmptyTeamsTitle => En ? "No favorite teams" : "Aucune équipe favorite";
+    public string EmptyTeamsSub => En ? "Check teams in the Sports Counter settings." : "Coche des équipes dans les réglages de Sports Counter.";
+    public string EmptyF1Title => En ? "No race right now" : "Pas de course en ce moment";
+    public string EmptyF1Sub => En ? "Follow Formula 1 in the Sports Counter app." : "Suis la Formule 1 dans l'app Sports Counter.";
+    public string FilterAll => En ? "Everything the app shows" : "Tout ce que l'app montre";
+    public string Follow => En ? "Follow" : "Suivre";
+    public string FilterNote => En
+        ? "Each copy of the widget can follow something different: one team, one league, or everything."
+        : "Chaque copie du widget peut suivre autre chose : une équipe, une ligue, ou tout.";
+    public string Streak(char result, int n) => result == 'V'
+        ? (En ? $"🔥 {n} wins in a row" : $"🔥 {n} victoires de suite")
+        : (En ? $"❄️ {n} losses in a row" : $"❄️ {n} défaites de suite");
+    public string FormLabel => En ? "Last 5" : "5 derniers";
+
+    /// <summary>« 19 h 30 » en français, « 7:30 PM » en anglais.</summary>
+    public string Clock(DateTimeOffset t) => En
+        ? t.LocalDateTime.ToString("h:mm tt", Culture)
+        : t.LocalDateTime.ToString("H' h 'mm", Culture);
+
+    /// <summary>« Aujourd'hui », « Demain », « Samedi 5 décembre ».</summary>
+    public string DayLabel(DateTime d)
+    {
+        var today = DateTime.Today;
+        if (d.Date == today)
+        {
+            return En ? "Today" : "Aujourd'hui";
+        }
+
+        if (d.Date == today.AddDays(1))
+        {
+            return En ? "Tomorrow" : "Demain";
+        }
+
+        var s = d.ToString("dddd d MMMM", Culture);
+        return char.ToUpper(s[0], Culture) + s[1..];
+    }
+
+    /// <summary>« dans 2 h 15 », « in 2h 15m ».</summary>
+    public string Until(TimeSpan span)
+    {
+        var min = (int)Math.Ceiling(span.TotalMinutes);
+        if (min <= 0)
+        {
+            return "";
+        }
+
+        if (min < 60)
+        {
+            return En ? $"in {min} min" : $"dans {min} min";
+        }
+
+        if (min < 24 * 60)
+        {
+            var (h, m) = (min / 60, min % 60);
+            return En
+                ? (m > 0 ? $"in {h}h {m:00}m" : $"in {h}h")
+                : (m > 0 ? $"dans {h} h {m:00}" : $"dans {h} h");
+        }
+
+        var days = (int)Math.Round(span.TotalDays);
+        return En ? $"in {days}d" : $"dans {days} j";
+    }
+
+    /// <summary>Avant le match : « 19 h 30 · dans 2 h 15 » (moins de 24 h), sinon « sam. 19 h 30 ».</summary>
+    public string Countdown(DateTimeOffset? start)
+    {
+        if (start is not { } s)
+        {
+            return "";
+        }
+
+        var span = s - DateTimeOffset.Now;
+        if (span <= TimeSpan.Zero)
+        {
+            return "";
+        }
+
+        if (span < TimeSpan.FromHours(24))
+        {
+            return $"{Clock(s)} · {Until(span)}";
+        }
+
+        return $"{s.LocalDateTime.ToString("ddd", Culture)} {Clock(s)}";
+    }
+
+    /// <summary>« 🚨 BUT !! MTL » ou « 🎩 TOUR DU CHAPEAU !! MTL ».</summary>
+    public string GoalTitle(SnapshotGoal g) => $"{(g.Hat ? "🎩 " + HatTrick : "🚨 " + Goal)} {g.Team?.Abbr}";
+
+    /// <summary>« Cole Caufield · Nick Suzuki, Lane Hutson » (ou « Sans passe »).</summary>
+    public string GoalSub(SnapshotGoal g)
+    {
+        var help = g.Assists.Count > 0 ? string.Join(", ", g.Assists) : (g.Scorer.Length > 0 ? Unassisted : "");
+        return g.Scorer.Length > 0 && help.Length > 0 ? $"{g.Scorer} · {help}" : g.Scorer + help;
     }
 
     public string Goal => En ? "GOAL!!" : "BUT !!";
