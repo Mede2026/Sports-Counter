@@ -207,8 +207,20 @@ async fn relay_fetch(path: &str) -> Result<String, String> {
     } else {
         format!("{ESPN_BASE}/{path}")
     };
-    let res = client
-        .get(&url)
+    // Wikipédia demande aux programmes de dire qui ils sont (nom, version, adresse) :
+    // sous un faux navigateur, ses limites sont bien plus strictes (erreur 429).
+    let request = if path.starts_with("wiki/") {
+        client.get(&url).header(
+            "User-Agent",
+            format!(
+                "SportsCounter/{} (https://github.com/Mede2026/Sports-Counter; widget de scores)",
+                env!("CARGO_PKG_VERSION")
+            ),
+        )
+    } else {
+        client.get(&url)
+    };
+    let res = request
         // Ces en-têtes sont ceux d'un navigateur ordinaire. Sans eux, le pare-feu
         // anti-robots d'ESPN répond 403 : l'API est publique mais n'est pas
         // documentée, et ne s'attend donc qu'à des visiteurs venant du site.

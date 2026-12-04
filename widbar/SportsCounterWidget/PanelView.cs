@@ -442,7 +442,7 @@ internal sealed class PanelView
     }
 
     /// <summary>« 🚨 Zibanejad · 18:32 · 1re période », aux couleurs de l'équipe.</summary>
-    private UIElement LastEvent(SnapshotGoal goal)
+    private FrameworkElement LastEvent(SnapshotGoal goal)
     {
         var text = goal.When.Length > 0 ? $"🚨 {goal.ScorerShort} · {goal.When}" : $"🚨 {goal.ScorerShort}";
         var pill = Ui.Pill(Ui.Text(text, 12, 600, 1, Ui.Brush(Colors.White), maxWidth: 320), Ui.Alpha(Ui.Parse(goal.Team?.Color, Ui.Red), 0x88));
