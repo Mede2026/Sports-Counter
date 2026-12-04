@@ -17,6 +17,7 @@ import { inQuietHours, holdToast, heldToasts, clearHeld, quietSummary } from './
 import './lib/glass.js';
 import { LOCALE, DEC, tr, LANG } from './lib/i18n.js';
 import { isMac } from './lib/platform.js';
+import { gameProgress } from './lib/progress.js';
 
 const REFRESH_LIVE_MS = 10_000;   // un match est en cours
 const REFRESH_IDLE_MS = 300_000;  // aucun match en cours
@@ -445,14 +446,46 @@ function emptyHtml() {
 }
 
 /**
+ * Un même but (même match, même équipe, même score) n'est annoncé qu'une fois
+ * en 2 minutes : ESPN renvoie parfois un instant l'ancien score (« 0–1 » puis
+ * « 0–0 » puis de nouveau « 0–1 »), ce qui annonçait deux fois le même but.
+ */
+const announcedGoals = new Map();
+function freshGoal(e) {
+  if (!e.goal) return true;
+  const key = `${e.goal.eventId}:${e.goal.teamId}:${e.goal.away?.score}-${e.goal.home?.score}`;
+  const at = announcedGoals.get(key);
+  if (at && Date.now() - at < 2 * 60 * 1000) return false;
+  announcedGoals.set(key, Date.now());
+  return true;
+}
+
+/** Fin d'un match : le widget WidBar annonce « 🏆 MTL gagne » ou « ❌ MTL perd ». */
+function publishFinal(g) {
+  if (!inTauri() || isMac || g.kind !== 'match') return;
+  const mine = [g.home, g.away].find((t) => prefs.favorites.includes(`${g.leagueId}:${t.id}`));
+  const winner = g.home.winner ? g.home : g.away.winner ? g.away : null;
+  const result = mine ? (winner ? (winner === mine ? 'win' : 'loss') : 'draw') : 'neutral';
+  lastFinal = {
+    id: String(g.id ?? ''), league: String(g.leagueId ?? ''), result, mine: !!mine,
+    team: snapTeam(mine ?? winner ?? g.home, g.leagueId),
+    body: `${g.away.abbr} ${g.away.score} – ${g.home.score} ${g.home.abbr}`,
+    status: tr(tickerStatus(g)), at: new Date().toISOString(),
+  };
+  lastSnapshot = '';
+  publishSnapshot(lastRender?.[0] ?? []);
+}
+
+/**
  * Compare ce relevé au précédent et fait surgir une notification par
  * évènement (but, début, fin…). Le premier relevé sert seulement de référence.
  */
 function notifyEvents(games) {
   const opts = { favDrivers: prefs.favDrivers ?? [], favFighters: prefs.favFighters ?? [], favTeams: prefs.favorites ?? [], favTennis: prefs.favTennis ?? [], favGolfers: prefs.favGolfers ?? [], forms };
-  const events = detectEvents(seen, games, opts);
+  const events = detectEvents(seen, games, opts).filter(freshGoal);
   const ended = seen ? games.filter((g) => g.kind === 'match' && g.state === 'post' && seen.get(g.id)?.state === 'in') : [];
   seen = remember(seen, games, opts);
+  ended.forEach(publishFinal);
   if (prefs.notifications !== false && inTauri()) ended.forEach((g) => favFinalLines(g));
   if (!events.length || prefs.notifications === false || !inTauri()) return;
 
@@ -531,7 +564,10 @@ async function sendToast(e) {
       away: { abbr: String(e.goal.away?.abbr ?? ''), score: String(e.goal.away?.score ?? '') },
       home: { abbr: String(e.goal.home?.abbr ?? ''), score: String(e.goal.home?.score ?? '') },
       body: tr(String(e.body ?? '')), at: new Date().toISOString(),
+      // « 18:32 · 1re période » : le moment du but, sans le score.
+      when: tr(String(e.body ?? '').split(' · ').slice(1).join(' · ')),
     };
+    lastGoals.set(`${lastGoal.league}:${lastGoal.id}`, lastGoal);
     lastSnapshot = '';
     if (lastRender) publishSnapshot(lastRender[0] ?? []);
   }
@@ -1481,6 +1517,8 @@ function tickerSpeed() {
 
 let lastSnapshot = '';
 let lastGoal = null; // dernier but, pour le widget WidBar (« BUT !! »)
+const lastGoals = new Map(); // « ligue:match » -> dernier but de ce match (ligne « dernier évènement » du widget)
+let lastFinal = null; // dernière fin de match (« 🏆 MTL gagne »)
 
 /** Tes équipes favorites (forme, logo, couleur) : l'onglet « Mes équipes » du widget et son filtre. */
 function favTeamsForWidbar() {
@@ -1532,16 +1570,17 @@ function publishSnapshot(games) {
       id: String(g.id ?? ''), league: String(g.leagueId ?? ''), chip: league?.label ?? '', accent: league?.accent ?? '',
       kind: match ? 'match' : String(g.kind ?? ''), state: g.state ?? 'pre', status: tr(tickerStatus(g)),
       start: isDate(g.startsAt) ? g.startsAt.toISOString() : null, session: tr(String(g.session ?? '')),
-      results: match ? [] : snapRows(g),
+      results: match ? [] : snapRows(g), progress: match ? gameProgress(g) : null,
       title: tr(String(g.title ?? '')), top, link: String(g.link ?? ''), fav: match && [g.home, g.away].some((t) => prefs.favorites.includes(`${g.leagueId}:${t.id}`)),
       away: match ? snapTeam(g.away, g.leagueId) : null, home: match ? snapTeam(g.home, g.leagueId) : null,
     };
   });
   const teams = favTeamsForWidbar();
-  const body = JSON.stringify({ lang: LANG, games: list, goal: lastGoal, teams });
+  const goals = [...lastGoals.values()];
+  const body = JSON.stringify({ lang: LANG, games: list, goal: lastGoal, goals, final: lastFinal, teams });
   if (body === lastSnapshot) return;
   lastSnapshot = body;
-  const json = JSON.stringify({ updated: new Date().toISOString(), lang: LANG, games: list, goal: lastGoal, teams });
+  const json = JSON.stringify({ updated: new Date().toISOString(), lang: LANG, games: list, goal: lastGoal, goals, final: lastFinal, teams });
   window.__TAURI__.core.invoke('write_widbar_snapshot', { json }).catch(() => { lastSnapshot = ''; });
 }
 

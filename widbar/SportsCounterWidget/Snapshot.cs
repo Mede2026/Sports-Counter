@@ -48,6 +48,12 @@ public sealed class SnapshotFav
 
 public sealed class SnapshotGame
 {
+    /// <summary>Où en est le match en direct, de 0 à 1 (null si on ne sait pas).</summary>
+    [JsonPropertyName("progress")] public double? Progress { get; set; }
+
+    /// <summary>« nhl:401 » : ligue et match, pour l'épingle.</summary>
+    public string Key => $"{League}:{Id}";
+
     [JsonPropertyName("start")] public DateTimeOffset? Start { get; set; }
     [JsonPropertyName("session")] public string Session { get; set; } = "";
     [JsonPropertyName("results")] public List<SnapshotRow> Results { get; set; } = new();
@@ -82,6 +88,7 @@ public sealed class SnapshotGoal
     [JsonPropertyName("away")] public SnapshotTeam? Away { get; set; }
     [JsonPropertyName("home")] public SnapshotTeam? Home { get; set; }
     [JsonPropertyName("body")] public string Body { get; set; } = "";
+    [JsonPropertyName("when")] public string When { get; set; } = "";
     [JsonPropertyName("at")] public DateTimeOffset At { get; set; }
 
     /// <summary>« TOR 2 – 3 MTL » : le nouveau score.</summary>
@@ -98,12 +105,27 @@ public sealed class SnapshotGoal
     }
 }
 
+/// <summary>La fin d'un match : « 🏆 MTL gagne », « ❌ MTL perd ».</summary>
+public sealed class SnapshotFinal
+{
+    [JsonPropertyName("id")] public string Id { get; set; } = "";
+    [JsonPropertyName("league")] public string League { get; set; } = "";
+    /// <summary>« win », « loss », « draw » (ton équipe) ou « neutral » (aucune de tes équipes).</summary>
+    [JsonPropertyName("result")] public string Result { get; set; } = "neutral";
+    [JsonPropertyName("team")] public SnapshotTeam? Team { get; set; }
+    [JsonPropertyName("body")] public string Body { get; set; } = "";
+    [JsonPropertyName("status")] public string Status { get; set; } = "";
+    [JsonPropertyName("at")] public DateTimeOffset At { get; set; }
+}
+
 public sealed class SnapshotData
 {
     [JsonPropertyName("updated")] public DateTimeOffset Updated { get; set; }
     [JsonPropertyName("lang")] public string Lang { get; set; } = "fr";
     [JsonPropertyName("games")] public List<SnapshotGame> Games { get; set; } = new();
     [JsonPropertyName("goal")] public SnapshotGoal? Goal { get; set; }
+    [JsonPropertyName("goals")] public List<SnapshotGoal> Goals { get; set; } = new();
+    [JsonPropertyName("final")] public SnapshotFinal? Final { get; set; }
     [JsonPropertyName("teams")] public List<SnapshotFav> Teams { get; set; } = new();
 }
 
@@ -341,6 +363,15 @@ public sealed class Texts
         var help = g.Assists.Count > 0 ? string.Join(", ", g.Assists) : (g.Scorer.Length > 0 ? Unassisted : "");
         return g.Scorer.Length > 0 && help.Length > 0 ? $"{g.Scorer} · {help}" : g.Scorer + help;
     }
+
+    public string Starting => En ? "🔴 Starting…" : "🔴 Début du match…";
+    public string StartingShort => En ? "Starting…" : "Ça commence…";
+    public string WinTitle(string abbr) => En ? $"🏆 {abbr} wins" : $"🏆 {abbr} gagne";
+    public string LossTitle(string abbr) => En ? $"❌ {abbr} loses" : $"❌ {abbr} perd";
+    public string DrawTitle => En ? "🤝 Draw" : "🤝 Match nul";
+    public string FinalTitle => En ? "🏁 Final" : "🏁 Terminé";
+    public string PinTip => En ? "Pin to the taskbar" : "Épingler dans la barre";
+    public string UnpinTip => En ? "Unpin from the taskbar" : "Désépingler de la barre";
 
     public string Goal => En ? "GOAL!!" : "BUT !!";
     public string HatTrick => En ? "HAT TRICK!!" : "TOUR DU CHAPEAU !!";

@@ -1,6 +1,10 @@
 // Notes de mise à jour : quelques points d'une phrase par version.
 // À compléter à chaque nouvelle version (la plus récente en haut).
 export const CHANGELOG = {
+  '1.10.0': [
+    '🧩 Widget WidBar : score plus gros, « BUT !! » qui clignote 5 secondes (le logo ne clignote plus à chaque dessin), « Début du match… » quand l’heure est passée, barre de progression, dernier but sur la carte, match épinglable 📌, « 🏆 MTL gagne » / « ❌ MTL perd » à la fin d’un match, et l’onglet À venir montre aussi les matchs de ce soir.',
+    '🐛 Un même but n’est plus annoncé deux fois (ESPN renvoyait parfois un instant l’ancien score).',
+  ],
   '1.9.0': [
     '🧩 Widget WidBar, version 2 : un panneau refait (onglets Aujourd’hui, À venir, Mes équipes ; cartes aux couleurs des deux équipes avec grands logos et score), le compte à rebours avant un match, ton pilote de F1 et son écart dans la barre, une équipe ou une ligue différente par copie du widget, et des tuiles pour le Tableau des widgets de WidBar.',
   ],
@@ -282,6 +286,10 @@ export const CHANGELOG = {
 // Les mêmes notes en anglais (app en anglais), depuis la 1.0. Les plus
 // anciennes restent en français.
 export const CHANGELOG_EN = {
+  '1.10.0': [
+    '🧩 WidBar widget: a bigger score, a “GOAL!!” that flashes for 5 seconds (the logo no longer flickers on every redraw), “Starting…” once the start time has passed, a progress bar, the last goal on the card, pinnable games 📌, “🏆 MTL wins” / “❌ MTL loses” at the end of a game, and the Upcoming tab now includes tonight’s games.',
+    '🐛 The same goal is no longer announced twice (ESPN sometimes briefly sent back the old score).',
+  ],
   '1.9.0': [
     '🧩 WidBar widget, version 2: a redesigned panel (Today, Upcoming and My teams tabs; cards in both teams’ colors with big logos and score), a countdown before games, your F1 driver and gap in the taskbar, a different team or league for each copy of the widget, and tiles for WidBar’s widget board.',
   ],

@@ -89,6 +89,7 @@ public sealed class MainPlugin :
         _settings = Settings.FromJson(context.SettingsJson);
         await base.InitializeAsync(context);
         _previewVisible = !context.IsBoardTile; // une tuile n'a pas d'aperçu
+        LoadPin();
         context.PreviewVisibilityChanged += OnPreviewVisibilityChanged;
         Safe(() => Reload(force: true));
     }
@@ -137,10 +138,50 @@ public sealed class MainPlugin :
     private List<SnapshotGame> FilteredGames() =>
         HasData ? _snapshot!.Data.Games.Where(g => Filters.Keep(g, _settings.Filter)).ToList() : new();
 
-    /// <summary>Matchs de l'aperçu : ceux en direct (si on veut), sinon tous.</summary>
+    // Le match épinglé de cette copie (« nhl:401 »), gardé dans son dossier de données.
+    private string _pinned = "";
+
+    private string PinFile => Path.Combine(Context?.DataDirectory ?? Path.GetTempPath(), "pin.txt");
+
+    private void LoadPin()
+    {
+        try
+        {
+            _pinned = File.Exists(PinFile) ? File.ReadAllText(PinFile).Trim() : "";
+        }
+        catch
+        {
+            _pinned = "";
+        }
+    }
+
+    /// <summary>L'épingle d'une carte : épingle ce match dans la barre, ou la retire.</summary>
+    private void TogglePin(SnapshotGame g)
+    {
+        _pinned = _pinned == g.Key ? "" : g.Key;
+        try
+        {
+            File.WriteAllText(PinFile, _pinned);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine($"[SportsCounter] Épingle : {ex.Message}");
+        }
+
+        _rotation = 0;
+        RenderPreview();
+        RefreshPanels();
+    }
+
+    /// <summary>Matchs de l'aperçu : le match épinglé, sinon ceux en direct (si on veut), sinon tous.</summary>
     private List<SnapshotGame> PreviewGames()
     {
         var games = FilteredGames();
+        if (_pinned.Length > 0 && games.FirstOrDefault(g => g.Key == _pinned) is { } pinned)
+        {
+            return new List<SnapshotGame> { pinned };
+        }
+
         var live = games.Where(g => g.IsLive).ToList();
         if (live.Count > 0 && _settings.LiveOnly)
         {
@@ -159,7 +200,7 @@ public sealed class MainPlugin :
 
         if (changed)
         {
-            CheckGoal();
+            CheckAlerts();
         }
 
         if (changed || minuteChanged || (_snapshot is not null && _snapshot.IsStale))
@@ -172,8 +213,8 @@ public sealed class MainPlugin :
     private void RefreshPanels()
     {
         var games = FilteredGames();
-        _panel?.Refresh(_snapshot, games, _settings.Filter, _t);
-        _tile?.Refresh(_snapshot, games, _settings.Filter, _t);
+        _panel?.Refresh(_snapshot, games, _settings.Filter, _pinned, _t);
+        _tile?.Refresh(_snapshot, games, _settings.Filter, _pinned, _t);
     }
 
     /* ---------- Aperçu ---------- */
@@ -183,8 +224,16 @@ public sealed class MainPlugin :
         _preview = new Grid { Background = null, Padding = new Thickness(6, 0, 6, 0) };
         // Le texte suit le thème de la barre des tâches (blanc sur une barre
         // sombre, noir sur une claire), fixé ici pour ne jamais être invisible.
-        _preview.ActualThemeChanged += (_, _) => RenderPreview();
-        _preview.Loaded += (_, _) => RenderPreview();
+        _preview.ActualThemeChanged += (_, _) =>
+        {
+            _renderKey = "";
+            RenderPreview();
+        };
+        _preview.Loaded += (_, _) =>
+        {
+            _renderKey = "";
+            RenderPreview();
+        };
 
         EnsurePollTimer();
         _rotateTimer?.Stop();
@@ -250,6 +299,22 @@ public sealed class MainPlugin :
     private Brush PreviewForeground => Ui.Brush(
         _preview?.ActualTheme == ElementTheme.Light ? Color.FromArgb(255, 20, 20, 20) : Colors.White);
 
+    private string _renderKey = "";
+
+    private ElementTheme Theme => _preview?.ActualTheme ?? ElementTheme.Default;
+
+    /// <summary>Vrai si ce qui doit s'afficher n'est plus ce qui s'affiche (et le retient).</summary>
+    private bool Changed(string key)
+    {
+        if (key == _renderKey && _preview?.Children.Count > 0)
+        {
+            return false;
+        }
+
+        _renderKey = key;
+        return true;
+    }
+
     private void RenderPreviewCore()
     {
         if (_preview is null)
@@ -257,18 +322,29 @@ public sealed class MainPlugin :
             return;
         }
 
-        _preview.Children.Clear();
         var games = PreviewGames();
         FitWidth(games);
-        if (_celebrating is { } goal)
+        if (_celebrating is { } alert)
         {
-            _preview.Children.Add(GoalPreview(goal));
+            if (!Changed($"A|{alert.Main}|{alert.Sub}"))
+            {
+                return; // déjà à l'écran : la minuterie fait clignoter la plaque, rien à redessiner
+            }
+
+            _preview.Children.Clear();
+            _preview.Children.Add(CelebrationPreview(alert));
             return;
         }
 
-        _preview.Background = null;
+        _alertPlate = null;
         if (games.Count == 0)
         {
+            if (!Changed($"E|{HasData}|{_snapshot is null}|{Theme}"))
+            {
+                return;
+            }
+
+            _preview.Children.Clear();
             _preview.Children.Add(TwoLines(
                 HasData ? _t.NoGames : "Sports Counter",
                 HasData ? "" : (_snapshot is null ? _t.NoData : _t.Stale),
@@ -276,88 +352,138 @@ public sealed class MainPlugin :
             return;
         }
 
-        var game = games[_rotation % games.Count];
+        var index = _rotation % games.Count;
+        var game = games[index];
+        var (shownMain, shownSub) = PreviewTexts(game, index, games.Count);
+        if (!Changed($"G|{shownMain}|{shownSub}|{game.IsLive}|{_settings.ShowLogos}|{_previewWidth}|{Theme}|{game.Away?.Logo}|{game.Home?.Logo}"))
+        {
+            return; // rien n'a changé : on ne redessine pas (les logos clignotaient à chaque dessin)
+        }
+
+        _preview.Children.Clear();
         _preview.Children.Add(PreviewGame(game, games.Count));
     }
 
-    /* ---------- BUT !! ---------- */
+    /* ---------- Alertes : BUT !!, fin de match ---------- */
 
-    private const int GoalSeconds = 5;
-    private SnapshotGoal? _celebrating;
+    private const int AlertSeconds = 5;
+
+    private sealed record Celebration(string Main, string Sub, SnapshotTeam? Team, Color Color);
+
+    private Celebration? _celebrating;
     private DateTimeOffset _goalSeen = DateTimeOffset.MinValue;
-    private DateTimeOffset _celebrateUntil;
-    private DispatcherTimer? _flashTimer;
-    private bool _flashOn;
+    private DateTimeOffset _finalSeen = DateTimeOffset.MinValue;
+    private DateTimeOffset _alertUntil;
+    private DispatcherTimer? _alertTimer;
+    private Border? _alertPlate;
+    private bool _alertOn;
 
-    /// <summary>Un nouveau but (envoyé par l'app) : l'aperçu passe en « BUT !! » et clignote.</summary>
-    private void CheckGoal()
+    private static bool Fresh(DateTimeOffset at) => DateTimeOffset.Now - at <= TimeSpan.FromSeconds(40);
+
+    /// <summary>Cette copie suit-elle ce match ? (selon ce qu'elle suit : tout, une équipe, une ligue)</summary>
+    private bool Followed(string id, string league) => FilteredGames().Any(g => g.Id == id && g.League == league);
+
+    /// <summary>Un nouveau but ou une fin de match (envoyés par l'app) : l'aperçu s'affiche 5 s en couleur.</summary>
+    private void CheckAlerts()
     {
-        var goal = _snapshot?.Data.Goal;
-        if (goal is null || goal.At <= _goalSeen)
+        var data = _snapshot?.Data;
+        Celebration? next = null;
+        var at = DateTimeOffset.MinValue;
+
+        if (data?.Goal is { } goal && goal.At > _goalSeen)
         {
-            return;
+            _goalSeen = goal.At;
+            if (Fresh(goal.At) && Followed(goal.Id, goal.League))
+            {
+                next = GoalAlert(goal);
+                at = goal.At;
+            }
         }
 
-        _goalSeen = goal.At;
-        if (DateTimeOffset.Now - goal.At > TimeSpan.FromSeconds(40) || _preview is null)
+        if (data?.Final is { } fin && fin.At > _finalSeen)
         {
-            return; // un vieux but (le widget vient de démarrer), ou pas d'aperçu (tuile)
+            _finalSeen = fin.At;
+            if (Fresh(fin.At) && fin.At >= at && Followed(fin.Id, fin.League))
+            {
+                next = FinalAlert(fin);
+            }
         }
 
-        _celebrating = goal;
-        _celebrateUntil = DateTimeOffset.Now.AddSeconds(GoalSeconds);
-        _flashOn = true;
-        _flashTimer?.Stop();
-        _flashTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
-        _flashTimer.Tick += (_, _) => Safe(FlashTick);
-        _flashTimer.Start();
-        RequestAttention(); // devant, dans une pile de widgets
-        ApplyFlash();
+        if (next is not null && _preview is not null)
+        {
+            Celebrate(next);
+        }
     }
 
-    private void FlashTick()
+    private Celebration GoalAlert(SnapshotGoal g)
     {
-        if (DateTimeOffset.Now >= _celebrateUntil)
+        var who = g.ScorerShort.Length > 0 ? g.ScorerShort : g.Team?.Abbr;
+        var main = $"{(g.Hat ? "🎩 " + _t.HatTrick : "🚨 " + _t.Goal)} {who}";
+        return new Celebration(main, g.ScoreLine, g.Team, Ui.Parse(g.Team?.Color, Ui.Red));
+    }
+
+    private Celebration FinalAlert(SnapshotFinal f)
+    {
+        var abbr = f.Team?.Abbr ?? "";
+        return f.Result switch
         {
+            "win" => new Celebration(_t.WinTitle(abbr), f.Body, f.Team, Ui.Green),
+            "loss" => new Celebration(_t.LossTitle(abbr), f.Body, f.Team, Ui.Red),
+            "draw" => new Celebration(_t.DrawTitle, f.Body, f.Team, Ui.Grey),
+            _ => new Celebration(_t.FinalTitle, f.Body, f.Team, Ui.Parse(f.Team?.Color, Ui.Grey)),
+        };
+    }
+
+    /// <summary>Affiche l'alerte 5 secondes en clignotant : la plaque de couleur alterne avec une plaque sombre.</summary>
+    private void Celebrate(Celebration c)
+    {
+        _celebrating = c;
+        _alertOn = true;
+        _alertUntil = DateTimeOffset.Now.AddSeconds(AlertSeconds);
+        _alertTimer?.Stop();
+        _alertTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(450) };
+        _alertTimer.Tick += (_, _) => Safe(AlertTick);
+        _alertTimer.Start();
+        System.Diagnostics.Trace.WriteLine($"[SportsCounter] Alerte {DateTimeOffset.Now:HH:mm:ss} : {c.Main}");
+        RequestAttention(); // devant, dans une pile de widgets
+        RenderPreview();
+    }
+
+    private void AlertTick()
+    {
+        if (DateTimeOffset.Now >= _alertUntil)
+        {
+            _alertTimer?.Stop();
             _celebrating = null;
-            _flashTimer?.Stop();
+            _alertPlate = null;
+            System.Diagnostics.Trace.WriteLine($"[SportsCounter] Alerte finie {DateTimeOffset.Now:HH:mm:ss}");
             RenderPreview();
             return;
         }
 
-        _flashOn = !_flashOn;
-        ApplyFlash();
+        _alertOn = !_alertOn;
+        ApplyAlertColor();
     }
 
-    private void ApplyFlash()
+    private void ApplyAlertColor()
     {
-        if (_preview is null || _celebrating is not { } goal)
+        if (_alertPlate is null || _celebrating is not { } c)
         {
             return;
         }
 
-        var c = Ui.Parse(goal.Team?.Color, Color.FromArgb(255, 220, 38, 38));
-        _preview.Background = _flashOn ? Ui.Brush(Ui.Alpha(c, 0xE0)) : null;
+        // Allumée : la couleur de l'équipe. Éteinte : une plaque sombre (le texte blanc reste lisible).
+        _alertPlate.Background = Ui.Brush(_alertOn ? Ui.Alpha(c.Color, 0xF0) : Color.FromArgb(0xC8, 18, 18, 18));
     }
 
-    /// <summary>Dans la barre : « 🚨 BUT !! Caufield » et le nouveau score.</summary>
-    private (string Main, string Sub) GoalBarTexts(SnapshotGoal g)
+    private int CelebrationWidth(Celebration c)
     {
-        var who = g.ScorerShort.Length > 0 ? g.ScorerShort : g.Team?.Abbr;
-        var main = $"{(g.Hat ? "🎩 " + _t.HatTrick : "🚨 " + _t.Goal)} {who}";
-        return (main, g.ScoreLine);
-    }
-
-    private int GoalWidth(SnapshotGoal g)
-    {
-        var (main, sub) = GoalBarTexts(g);
-        var text = Math.Max(main.Length * 8.2, sub.Length * 6.4);
+        var text = Math.Max(c.Main.Length * 9.0, c.Sub.Length * 7.0);
         return Math.Min(MaxWidth, (int)Math.Ceiling(text) + LogoSize + RowSpacing + SidePadding);
     }
 
-    private UIElement GoalPreview(SnapshotGoal g)
+    private UIElement CelebrationPreview(Celebration c)
     {
-        var (main, sub) = GoalBarTexts(g);
         var row = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -365,19 +491,29 @@ public sealed class MainPlugin :
             VerticalAlignment = VerticalAlignment.Center,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
-        if (_settings.ShowLogos && g.Team is not null)
+        if (_settings.ShowLogos && c.Team is not null)
         {
-            row.Children.Add(Ui.Logo(g.Team, LogoSize));
+            row.Children.Add(Ui.Logo(c.Team, LogoSize));
         }
 
-        var room = Math.Max(60, _previewWidth - (_settings.ShowLogos ? LogoSize + RowSpacing : 0) - SidePadding);
-        row.Children.Add(TwoLines(main, sub, false, room, Ui.Brush(Colors.White)));
-        return row;
+        var room = Math.Max(60, _previewWidth - (_settings.ShowLogos && c.Team is not null ? LogoSize + RowSpacing : 0) - SidePadding);
+        row.Children.Add(TwoLines(c.Main, c.Sub, false, room, Ui.Brush(Colors.White), 15, 700));
+
+        // La couleur est sur une plaque DANS l'aperçu : WidBar peut ignorer le fond de la racine.
+        _alertPlate = new Border
+        {
+            Child = row,
+            CornerRadius = new CornerRadius(8),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+        };
+        ApplyAlertColor();
+        return _alertPlate;
     }
 
     /* ---------- Largeur de l'aperçu ---------- */
 
-    private const int MinWidth = 150;
+    private const int MinWidth = 204; // assez large pour « BUT !! » : l'aperçu ne change pas de taille pendant une alerte
     private const int MaxWidth = 300;
     private const int LogoSize = 20;
     private const int RowSpacing = 6;
@@ -394,8 +530,10 @@ public sealed class MainPlugin :
             if (g.State == "pre")
             {
                 // Avant le match : le compte à rebours.
+                // Avant le match : le compte à rebours ; l'heure passée et ESPN pas encore à jour : « Ça commence ».
                 var when = _t.Countdown(g.Start);
-                return ($"{g.Away!.Abbr} @ {g.Home!.Abbr}", when.Length > 0 ? when : g.Status);
+                var starting = g.Start is { } begun && begun <= DateTimeOffset.Now;
+                return ($"{g.Away!.Abbr} @ {g.Home!.Abbr}", starting ? _t.StartingShort : when.Length > 0 ? when : g.Status);
             }
 
             return ($"{g.Away!.Abbr} {g.Away.Score}–{g.Home!.Score} {g.Home.Abbr}", g.Status + counter);
@@ -423,7 +561,7 @@ public sealed class MainPlugin :
     private int WantedWidth(List<SnapshotGame> games)
     {
         var width = BaseWidth(games);
-        return _celebrating is { } goal ? Math.Max(width, GoalWidth(goal)) : width;
+        return _celebrating is { } alert ? Math.Max(width, CelebrationWidth(alert)) : width;
     }
 
     private int BaseWidth(List<SnapshotGame> games)
@@ -437,7 +575,7 @@ public sealed class MainPlugin :
         for (var i = 0; i < games.Count; i++)
         {
             var (main, sub) = PreviewTexts(games[i], i, games.Count);
-            var text = Math.Max(main.Length * 7.6, sub.Length * 6.2 + (games[i].IsLive ? 10 : 0));
+            var text = Math.Max(main.Length * (games[i].IsMatch ? 9.2 : 8.0), sub.Length * 6.2 + (games[i].IsLive ? 10 : 0));
             var logos = LogosShown(games[i]) ? 2 * (LogoSize + RowSpacing) : 0;
             wanted = Math.Max(wanted, (int)Math.Ceiling(text) + logos + SidePadding);
         }
@@ -482,7 +620,8 @@ public sealed class MainPlugin :
                 row.Children.Add(Ui.Logo(g.Away!, LogoSize));
             }
 
-            row.Children.Add(TwoLines(main, sub, g.IsLive, TextRoom(g)));
+            // Le score en plus gros et en gras : on le lit d'un coup d'œil.
+            row.Children.Add(TwoLines(main, sub, g.IsLive, TextRoom(g), null, 16, 700));
 
             if (_settings.ShowLogos)
             {
@@ -502,11 +641,11 @@ public sealed class MainPlugin :
         Math.Max(60, _previewWidth - (LogosShown(g) ? 2 * (LogoSize + RowSpacing) : 0) - SidePadding);
 
     /// <summary>Deux lignes : la principale en gras, le statut en petit (point rouge si en direct).</summary>
-    private UIElement TwoLines(string main, string sub, bool live, double maxWidth = double.PositiveInfinity, Brush? foreground = null)
+    private UIElement TwoLines(string main, string sub, bool live, double maxWidth = double.PositiveInfinity, Brush? foreground = null, double mainSize = 13, int mainWeight = 600)
     {
         var fg = foreground ?? PreviewForeground;
         var panel = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 0 };
-        panel.Children.Add(Ui.Text(main, 13, 600, 1, fg, true, maxWidth));
+        panel.Children.Add(Ui.Text(main, mainSize, mainWeight, 1, fg, true, maxWidth));
 
         if (!string.IsNullOrEmpty(sub))
         {
@@ -527,8 +666,8 @@ public sealed class MainPlugin :
 
     public override UIElement? CreateFlyoutContent()
     {
-        _panel = new PanelView(string.Empty, OpenGame, OpenApp);
-        _panel.Refresh(_snapshot, FilteredGames(), _settings.Filter, _t);
+        _panel = new PanelView(string.Empty, OpenGame, TogglePin, OpenApp);
+        _panel.Refresh(_snapshot, FilteredGames(), _settings.Filter, _pinned, _t);
         return _panel.Root;
     }
 
@@ -541,9 +680,9 @@ public sealed class MainPlugin :
             return null; // la tuile par défaut montre le panneau
         }
 
-        _tile = new PanelView(element, OpenGame, OpenApp);
+        _tile = new PanelView(element, OpenGame, TogglePin, OpenApp);
         EnsurePollTimer();
-        _tile.Refresh(_snapshot, FilteredGames(), _settings.Filter, _t);
+        _tile.Refresh(_snapshot, FilteredGames(), _settings.Filter, _pinned, _t);
         return _tile.Root;
     }
 
@@ -687,6 +826,7 @@ public sealed class MainPlugin :
             _rotateTimer.Interval = TimeSpan.FromSeconds(Math.Clamp(_settings.RotateSeconds, 3, 60));
         }
 
+        _renderKey = "";
         Safe(() =>
         {
             RenderPreview();
@@ -725,8 +865,8 @@ public sealed class MainPlugin :
 
         _pollTimer?.Stop();
         _rotateTimer?.Stop();
-        _flashTimer?.Stop();
-        _flashTimer = null;
+        _alertTimer?.Stop();
+        _alertTimer = null;
         _pollTimer = null;
         _rotateTimer = null;
         _preview = null;

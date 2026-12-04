@@ -104,6 +104,8 @@ internal static class Ui
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
     private static readonly Dictionary<string, byte[]> LogoBytes = new();
+    private static readonly Dictionary<string, BitmapImage> Bitmaps = new();
+    private static readonly HashSet<string> Opened = new();
 
     /// <summary>
     /// Logo d'équipe. Dessous, toujours une pastille de couleur avec le sigle : elle
@@ -138,19 +140,45 @@ internal static class Ui
 
         if (Uri.TryCreate(logo, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
         {
-            var image = new Image { Stretch = Stretch.Uniform };
-            var retried = false;
-            image.ImageOpened += (_, _) => badge.Visibility = Visibility.Collapsed;
-            image.ImageFailed += (_, e) =>
+            // Une image gardée en mémoire par adresse : à chaque redessin, le logo est
+            // déjà décodé. Sans ça, la pastille de secours puis le logo se succédaient
+            // et le logo semblait clignoter.
+            var key = uri.ToString();
+            BitmapImage bitmap;
+            lock (Bitmaps)
             {
-                System.Diagnostics.Trace.WriteLine($"[SportsCounter] Logo {uri} : {e.ErrorMessage}");
-                if (!retried)
+                if (!Bitmaps.TryGetValue(key, out bitmap!))
                 {
-                    retried = true;
-                    _ = LoadByHand(image, badge, uri.ToString());
+                    bitmap = new BitmapImage(uri) { DecodePixelWidth = 128 };
+                    bitmap.ImageOpened += (_, _) => Opened.Add(key); // chargée une fois pour toutes
+                    Bitmaps[key] = bitmap;
                 }
-            };
-            image.Source = new BitmapImage(uri) { DecodePixelWidth = (int)(size * 2) };
+            }
+
+            var image = new Image { Stretch = Stretch.Uniform, Source = bitmap };
+            if (Opened.Contains(key) || bitmap.PixelWidth > 0)
+            {
+                badge.Visibility = Visibility.Collapsed;
+            }
+            else
+            {
+                var retried = false;
+                image.ImageOpened += (_, _) =>
+                {
+                    Opened.Add(key);
+                    badge.Visibility = Visibility.Collapsed;
+                };
+                image.ImageFailed += (_, e) =>
+                {
+                    System.Diagnostics.Trace.WriteLine($"[SportsCounter] Logo {uri} : {e.ErrorMessage}");
+                    if (!retried)
+                    {
+                        retried = true;
+                        _ = LoadByHand(image, badge, key);
+                    }
+                };
+            }
+
             host.Children.Add(image);
         }
 
@@ -189,6 +217,12 @@ internal static class Ui
             var bitmap = new BitmapImage();
             await bitmap.SetSourceAsync(stream);
             image.Source = bitmap;
+            lock (Bitmaps)
+            {
+                Bitmaps[url] = bitmap;
+            }
+
+            Opened.Add(url);
             badge.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex)

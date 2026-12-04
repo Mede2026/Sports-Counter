@@ -15,6 +15,7 @@ internal sealed class PanelView
 {
     private readonly string _element; // "" : panneau complet ; sinon « today », « upcoming », « teams » ou « f1 »
     private readonly Action<SnapshotGame> _open;
+    private readonly Action<SnapshotGame> _togglePin;
     private readonly Action _openApp;
 
     private readonly Grid _root = new() { RowSpacing = 10, Padding = new Thickness(16, 14, 16, 14) };
@@ -26,13 +27,15 @@ internal sealed class PanelView
     private Snapshot? _snap;
     private IReadOnlyList<SnapshotGame> _games = Array.Empty<SnapshotGame>();
     private string _filter = "";
+    private string _pinned = "";
     private Texts _t = new(null);
     private string _tab = "today";
 
-    public PanelView(string element, Action<SnapshotGame> open, Action openApp)
+    public PanelView(string element, Action<SnapshotGame> open, Action<SnapshotGame> togglePin, Action openApp)
     {
         _element = element;
         _open = open;
+        _togglePin = togglePin;
         _openApp = openApp;
 
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -68,11 +71,12 @@ internal sealed class PanelView
     private bool HasData => _snap is not null && !_snap.IsStale;
 
     /// <summary>Met à jour ce que montre le panneau (les matchs déjà filtrés pour cette copie).</summary>
-    public void Refresh(Snapshot? snap, IReadOnlyList<SnapshotGame> games, string filter, Texts t)
+    public void Refresh(Snapshot? snap, IReadOnlyList<SnapshotGame> games, string filter, string pinned, Texts t)
     {
         _snap = snap;
         _games = games;
         _filter = filter;
+        _pinned = pinned;
         _t = t;
         Rebuild();
     }
@@ -207,8 +211,9 @@ internal sealed class PanelView
 
     private void BuildUpcoming(bool dark)
     {
+        // Tous les matchs pas encore commencés, ceux de ce soir compris, par jour.
         var upcoming = _games
-            .Where(g => g.State == "pre" && !IsToday(g))
+            .Where(g => g.State == "pre")
             .OrderBy(g => g.Start ?? DateTimeOffset.MaxValue)
             .ToList();
         if (upcoming.Count == 0)
@@ -318,31 +323,39 @@ internal sealed class PanelView
         var live = g.IsLive;
         var pre = g.State == "pre";
         var done = g.State == "post";
+        var starting = pre && g.Start is { } begun && begun <= DateTimeOffset.Now; // l'heure est passée, ESPN pas encore à jour
         var accent = Ui.Parse(g.Accent, Ui.Accent);
 
         var grid = new Grid { RowSpacing = 8, ColumnSpacing = 4 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        for (var i = 0; i < 4; i++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        }
 
-        // Haut : la ligue (et l'étoile si c'est ton équipe), le statut à droite.
+        // Haut : la ligue (et l'étoile si c'est ton équipe, l'épingle), le statut à droite.
         var top = new Grid();
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var chip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var chip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         chip.Children.Add(Ui.Text(g.Chip.ToUpperInvariant(), 11, 700, 1, Ui.Brush(accent)));
         if (g.Favorite)
         {
             chip.Children.Add(Ui.Text("★", 12, 400, 1, Ui.Brush(Ui.Amber)));
         }
 
+        chip.Children.Add(PinButton(g, dark));
         top.Children.Add(chip);
         FrameworkElement pill;
         if (live)
         {
             pill = Ui.LivePill(g.Status);
+        }
+        else if (starting)
+        {
+            pill = Ui.TextPill(_t.Starting, Ui.Amber, dark);
         }
         else if (pre)
         {
@@ -362,7 +375,7 @@ internal sealed class PanelView
         // Milieu : les deux équipes, le score entre les deux.
         var awayBlock = TeamBlock(away, done && home.Winner);
         var homeBlock = TeamBlock(home, done && away.Winner);
-        var center = Center(g, done);
+        var center = Center(g, done, starting, dark);
         Grid.SetRow(awayBlock, 1);
         Grid.SetRow(center, 1);
         Grid.SetColumn(center, 1);
@@ -371,6 +384,31 @@ internal sealed class PanelView
         grid.Children.Add(awayBlock);
         grid.Children.Add(center);
         grid.Children.Add(homeBlock);
+
+        // Dernier évènement du match (le dernier but), et où il en est.
+        if (!pre && _snap?.Data.Goals.FirstOrDefault(x => x.Id == g.Id && x.League == g.League) is { } goal)
+        {
+            var ev = LastEvent(goal);
+            Grid.SetRow(ev, 2);
+            Grid.SetColumnSpan(ev, 3);
+            grid.Children.Add(ev);
+        }
+
+        if (live && g.Progress is { } progress)
+        {
+            var bar = new ProgressBar
+            {
+                Minimum = 0,
+                Maximum = 1,
+                Value = Math.Clamp(progress, 0, 1),
+                Foreground = Ui.Brush(Ui.Red),
+                Background = Ui.Brush(Ui.Alpha(Colors.White, dark ? (byte)0x26 : (byte)0x30)),
+                Margin = new Thickness(0, 2, 0, 0),
+            };
+            Grid.SetRow(bar, 3);
+            Grid.SetColumnSpan(bar, 3);
+            grid.Children.Add(bar);
+        }
 
         var card = new Border
         {
@@ -382,6 +420,34 @@ internal sealed class PanelView
             BorderBrush = Ui.Brush(live ? Ui.Alpha(Ui.Red, 0xB0) : Ui.CardStroke(dark)),
         };
         return Ui.Clickable(card, () => _open(g));
+    }
+
+    /// <summary>L'épingle : un clic garde ce match dans la barre des tâches.</summary>
+    private FrameworkElement PinButton(SnapshotGame g, bool dark)
+    {
+        var pinned = _pinned == g.Key;
+        var button = new Button
+        {
+            Content = Ui.Text("📌", 11, 400, pinned ? 1 : 0.45),
+            Padding = new Thickness(6, 1, 6, 2),
+            MinWidth = 0,
+            MinHeight = 0,
+            BorderThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(10),
+            Background = Ui.Brush(pinned ? Ui.Alpha(Ui.Accent, dark ? (byte)0x60 : (byte)0x48) : Colors.Transparent),
+        };
+        ToolTipService.SetToolTip(button, pinned ? _t.UnpinTip : _t.PinTip);
+        button.Click += (_, _) => _togglePin(g);
+        return button;
+    }
+
+    /// <summary>« 🚨 Zibanejad · 18:32 · 1re période », aux couleurs de l'équipe.</summary>
+    private UIElement LastEvent(SnapshotGoal goal)
+    {
+        var text = goal.When.Length > 0 ? $"🚨 {goal.ScorerShort} · {goal.When}" : $"🚨 {goal.ScorerShort}";
+        var pill = Ui.Pill(Ui.Text(text, 12, 600, 1, Ui.Brush(Colors.White), maxWidth: 320), Ui.Alpha(Ui.Parse(goal.Team?.Color, Ui.Red), 0x88));
+        pill.HorizontalAlignment = HorizontalAlignment.Center;
+        return pill;
     }
 
     private static FrameworkElement TeamBlock(SnapshotTeam t, bool lost)
@@ -402,23 +468,35 @@ internal sealed class PanelView
         return p;
     }
 
-    private FrameworkElement Center(SnapshotGame g, bool done)
+    private FrameworkElement Center(SnapshotGame g, bool done, bool starting, bool dark)
     {
         var p = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, Spacing = 2, MinWidth = 90 };
         if (g.State == "pre")
         {
-            p.Children.Add(Ui.Text(g.Start is { } s ? _t.Clock(s) : "—", 24, 700, 1, null, true));
-            p.Children.Add(Ui.Text("VS", 11, 700, 0.5, null, true));
+            p.Children.Add(Ui.Text(g.Start is { } s ? _t.Clock(s) : "—", 26, 700, 1, null, true));
+            p.Children.Add(Ui.Text(starting ? "…" : "VS", 11, 700, 0.5, null, true));
             return p;
         }
 
+        // Le score sur une plaque sombre : gros, gras, bien lisible sur les couleurs des équipes.
         var away = g.Away!;
         var home = g.Home!;
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, HorizontalAlignment = HorizontalAlignment.Center };
-        row.Children.Add(Ui.Text(away.Score, 34, 700, done && home.Winner ? 0.55 : 1));
-        row.Children.Add(Ui.Text("–", 20, 400, 0.4));
-        row.Children.Add(Ui.Text(home.Score, 34, 700, done && away.Winner ? 0.55 : 1));
-        p.Children.Add(row);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, VerticalAlignment = VerticalAlignment.Center };
+        var a = Ui.Text(away.Score, 50, 700, done && home.Winner ? 0.55 : 1);
+        var dash = Ui.Text("–", 28, 400, 0.45);
+        var h = Ui.Text(home.Score, 50, 700, done && away.Winner ? 0.55 : 1);
+        a.VerticalAlignment = dash.VerticalAlignment = h.VerticalAlignment = VerticalAlignment.Center;
+        row.Children.Add(a);
+        row.Children.Add(dash);
+        row.Children.Add(h);
+        p.Children.Add(new Border
+        {
+            Child = row,
+            CornerRadius = new CornerRadius(16),
+            Padding = new Thickness(14, 0, 14, 3),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Background = Ui.Brush(dark ? Color.FromArgb(0x66, 0, 0, 0) : Color.FromArgb(0x1C, 0, 0, 0)),
+        });
         return p;
     }
 
